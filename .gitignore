@@ -1,0 +1,11 @@
+node_modules
+dist
+*.local
+.env*
+*.log
+.DS_Store
+.vscode
+.claude
+
+# The full solution to the mystery. Kept on this computer only.
+docs/case-bible.md

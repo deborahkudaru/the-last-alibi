@@ -1,0 +1,200 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { sfx } from '../audio/sound'
+import type { EvidenceId } from '../data/evidence'
+import type { SearchHandle } from '../game/createSearch'
+import { PAR_TIME, timeBonus } from '../game/searchRound'
+import type { Target } from '../levels/types'
+import { useCaseStore } from '../stores/case'
+import EvidenceCard from './EvidenceCard.vue'
+import GameDialog from './GameDialog.vue'
+import RoomDoor from './RoomDoor.vue'
+
+/** Long enough to see the door, even when the room loads at once. */
+const DOOR_TIME = 900
+
+const props = defineProps<{ paused: boolean }>()
+const caseStore = useCaseStore()
+const { title, search } = caseStore.level
+const holder = useTemplateRef('holder')
+
+const state = ref<'loading' | 'opening' | 'briefing' | 'playing' | 'failed'>('loading')
+const listed = shallowRef<(Target | null)[]>([])
+const hud = ref({ score: 0, combo: 0, found: 0, total: 0, left: PAR_TIME, hintIn: 0 })
+const newEvidence = ref<EvidenceId | null>(null)
+const notice = ref('')
+/** The picture was lost, and then whether it is taking too long to come back. */
+const dark = ref(false)
+const stuck = ref(false)
+
+let game: SearchHandle | undefined
+let unmounted = false
+let noticeTimer: ReturnType<typeof setTimeout> | undefined
+let finishTimer: ReturnType<typeof setTimeout> | undefined
+let stuckTimer: ReturnType<typeof setTimeout> | undefined
+
+function say(text: string) {
+  notice.value = text
+  clearTimeout(noticeTimer)
+  noticeTimer = setTimeout(() => (notice.value = ''), 3500)
+}
+
+function sync() {
+  if (!game) return
+  const { round, seconds, hintReadyAt } = game.scene
+  listed.value = [...round.listed]
+  hud.value = {
+    score: round.score,
+    combo: round.combo,
+    found: round.found,
+    total: round.total,
+    left: Math.max(0, Math.ceil(PAR_TIME - seconds)),
+    hintIn: Math.max(0, Math.ceil(hintReadyAt - seconds)),
+  }
+}
+
+function finishIfDone() {
+  if (!game?.scene.round.done || newEvidence.value) return
+  caseStore.scores.search = game.scene.round.score + timeBonus(game.scene.seconds)
+  game.scene.freeze(true)
+  finishTimer = setTimeout(() => caseStore.go('closeUp'), 1100)
+}
+
+function onFound(target: Target, combo: number) {
+  sfx.found(combo)
+  if (target.evidence) {
+    const id = target.evidence
+    caseStore.addEvidence(id)
+    newEvidence.value = id
+  }
+  // Runs after the scene has finished handling this tap.
+  queueMicrotask(finishIfDone)
+}
+
+function onBlackout(started: boolean) {
+  const { kind, startText, endText } = search.blackout
+  if (kind === 'dust') sfx[started ? 'gust' : 'door']()
+  else if (kind === 'tidy' || kind === 'footsteps') sfx.hint()
+  else if (kind === 'match') sfx[started ? 'door' : 'lamp']()
+  else sfx[started ? 'powerDown' : 'powerUp']()
+  say(started ? startText : endText)
+}
+
+function onTwist() {
+  const { kind } = search.blackout
+  if (kind === 'footsteps') say('Footsteps! Touch nothing.')
+  sfx[kind === 'footsteps' ? 'steps' : kind === 'match' ? 'match' : 'lamp']()
+}
+
+function onPicture(lost: boolean) {
+  dark.value = lost
+  stuck.value = false
+  clearTimeout(stuckTimer)
+  if (lost) stuckTimer = setTimeout(() => (stuck.value = true), 4000)
+}
+
+function reload() {
+  window.location.reload()
+}
+
+function hint() {
+  if (game?.scene.hint()) sfx.hint()
+}
+
+watch(
+  () => props.paused || dark.value || newEvidence.value !== null || state.value !== 'playing',
+  (frozen) => game?.scene.freeze(frozen),
+)
+
+function closeCard() {
+  newEvidence.value = null
+  finishIfDone()
+}
+
+function onKey(event: KeyboardEvent) {
+  const usingButton = event.target instanceof HTMLButtonElement && (event.key === 'Enter' || event.key === ' ')
+  if (state.value !== 'playing' || game?.scene.frozen || usingButton) return
+  // Moving the crosshair leaves any button used before, so Enter picks things up again.
+  if (event.key.startsWith('Arrow') && document.activeElement instanceof HTMLButtonElement) document.activeElement.blur()
+  if (game?.scene.key(event.key, event.type === 'keydown')) event.preventDefault()
+}
+
+onMounted(async () => {
+  window.addEventListener('keydown', onKey)
+  window.addEventListener('keyup', onKey)
+  const door = new Promise((resolve) => setTimeout(resolve, DOOR_TIME))
+  try {
+    const { createSearch } = await import('../game/createSearch')
+    if (unmounted || !holder.value) return
+    const created = await createSearch(holder.value, search, { onFound, onBlackout, onTwist, onPicture, onMiss: () => sfx.miss(), onChange: sync })
+    if (unmounted) return created.destroy()
+    game = created
+    game.scene.freeze(true)
+    sync()
+    await door
+    if (!unmounted) state.value = 'opening'
+  } catch (error) {
+    console.error(error)
+    state.value = 'failed'
+  }
+})
+
+onBeforeUnmount(() => {
+  unmounted = true
+  clearTimeout(noticeTimer)
+  clearTimeout(finishTimer)
+  clearTimeout(stuckTimer)
+  window.removeEventListener('keydown', onKey)
+  window.removeEventListener('keyup', onKey)
+  game?.destroy()
+})
+</script>
+
+<template>
+  <main class="relative flex h-dvh flex-col overflow-hidden short:flex-row">
+    <h1 class="sr-only">Search: {{ title }}</h1>
+    <div class="relative min-h-0 min-w-0 flex-1">
+      <div ref="holder" class="absolute inset-0 touch-none overflow-hidden" />
+      <!-- Without this, a lost picture is a blank white room. -->
+      <div v-if="dark" role="alert" class="absolute inset-0 z-10 grid place-content-center justify-items-center gap-4 bg-night p-6 text-center">
+        <p class="font-title text-3xl font-bold text-frost">The lights are out</p>
+        <p>{{ stuck ? 'They are not coming back. Reload to search this room again. Your finished suspects are saved.' : 'Your search is paused. One moment.' }}</p>
+        <button v-if="stuck" type="button" class="btn btn-main" @click="reload">Reload</button>
+      </div>
+      <p v-if="state === 'failed'" role="alert" class="absolute inset-0 grid place-items-center p-6 text-center">
+        The scene could not load. Check your connection and refresh the page.
+      </p>
+      <p class="pointer-events-none absolute inset-x-0 top-1/4 text-center" aria-live="polite">
+        <span v-if="notice" :key="notice" class="inline-block animate-pop bg-night/90 px-6 py-3 font-title text-2xl text-frost">{{ notice }}</span>
+      </p>
+      <p v-if="hud.combo > 1" :key="hud.score" class="pointer-events-none absolute bottom-3 left-4 animate-pop font-title text-4xl font-bold text-frost drop-shadow-[0_3px_0_#0d0906]">
+        x{{ hud.combo }}
+      </p>
+    </div>
+
+    <section aria-label="Search list" class="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 border-t-2 border-edge bg-panel px-4 py-2 short:w-52 short:flex-col short:flex-nowrap short:items-stretch short:justify-between short:border-t-0 short:border-l-2 short:pt-14">
+      <div class="flex gap-5 tabular-nums short:justify-between short:gap-2 short:text-sm">
+        <p><span class="block text-xs text-paper/80 short:hidden">Score</span><b class="text-xl text-frost short:text-base">{{ hud.score }}</b></p>
+        <p><span class="block text-xs text-paper/80 short:hidden">Bonus time</span><b class="text-xl short:text-base" :class="hud.left < 30 ? 'text-[#ff9b85]' : ''">{{ Math.floor(hud.left / 60) }}:{{ String(hud.left % 60).padStart(2, '0') }}</b></p>
+        <p><span class="block text-xs text-paper/80 short:hidden">Found</span><b class="text-xl short:text-base">{{ hud.found }}/{{ hud.total }}</b></p>
+      </div>
+      <ul class="grid min-w-0 flex-1 basis-80 grid-cols-3 gap-1.5 max-sm:basis-full max-sm:grid-cols-2 short:block short:basis-auto short:space-y-1">
+        <!-- Empty slots keep their height, so the scene never shifts under the player's finger. -->
+        <li v-for="(target, slot) in listed" :key="slot" class="min-h-[2.1rem] short:min-h-7">
+          <span v-if="target" :key="target.id" class="block animate-pop border border-edge bg-night px-2 py-1 text-center font-title leading-tight short:text-sm">{{ target.label }}</span>
+        </li>
+      </ul>
+      <button type="button" class="btn min-w-32 short:min-w-0" :disabled="state !== 'playing' || dark || hud.hintIn > 0" @click="hint">
+        {{ hud.hintIn > 0 ? `Hint in ${hud.hintIn}s` : 'Hint' }}
+      </button>
+    </section>
+
+    <RoomDoor v-if="state === 'loading' || state === 'opening'" :room="title" :ready="state === 'opening'" @entered="state = 'briefing'" />
+    <GameDialog v-if="state === 'briefing'" :title="`Search: ${title}`" close-label="Start searching" @close="state = 'playing'">
+      <p>Find the {{ hud.total }} things on the list. Be quick: finds in a row build a combo, and careless taps cost points.</p>
+      <p class="mt-2">Some things are only described. Those are usually the ones that matter.</p>
+      <p class="mt-2 text-frost sm:hidden">Turn your phone sideways for a bigger view.</p>
+    </GameDialog>
+    <EvidenceCard v-if="newEvidence" :id="newEvidence" :key="newEvidence" @close="closeCard" />
+  </main>
+</template>

@@ -1,0 +1,143 @@
+import { kitchenSvg } from '../art/kitchen'
+import type { Level } from './types'
+
+export const KITCHEN: Level = {
+  id: 'kitchen',
+  title: 'The Kitchen',
+  profile: { name: 'Emmanuel', role: "Victor's business partner", teaser: 'Fifteen years beside Victor, and he has not asked how he died.' },
+  intro: {
+    backdrop: 'room',
+    lines: [
+      { text: '9:50. Joshua will not say another word.' },
+      { text: 'Emmanuel has been Victor\'s business partner for fifteen years. He is the only one who has not asked how Victor died.' },
+      { text: 'He says he was in the kitchen when it happened. Making tea.' },
+      { text: 'So let us see this kitchen.' },
+    ],
+  },
+  search: {
+    art: kitchenSvg,
+    light: { x: 620, y: 40 },
+    blackout: {
+      kind: 'dust',
+      from: 5,
+      until: 9,
+      startText: 'The back door blew open! Dust everywhere.',
+      endText: 'You get the door shut.',
+    },
+    targets: [
+      { id: 'plantain', label: 'Bunch of plantain', x: 752, y: 374, size: 88 },
+      { id: 'kettle', label: 'Useless without light', x: 868, y: 360, size: 86, evidence: 'kettle' },
+      { id: 'enamel-cup', label: 'Enamel cup', x: 960, y: 383, size: 46 },
+      { id: 'palm-oil', label: 'Palm oil', x: 812, y: 153, size: 72 },
+      { id: 'grater', label: 'Grater', x: 444, y: 176, size: 70 },
+      { id: 'kitchen-clock', label: 'Half an hour slow', x: 880, y: 62, size: 82, evidence: 'kitchen-clock' },
+      { id: 'matchbox', label: 'Box of matches', x: 470, y: 392, size: 42, angle: -8 },
+      { id: 'gas-cylinder', label: 'It cooks, when it is full', x: 350, y: 516, size: 128, evidence: 'gas-cylinder' },
+      { id: 'pure-water', label: 'Sachet of pure water', x: 150, y: 134, size: 56 },
+      { id: 'yam', label: 'Tuber of yam', x: 975, y: 668, size: 100, angle: 8 },
+      { id: 'broom', label: 'Broom', x: 1030, y: 500, size: 160, angle: 6 },
+      // Opens the footprints close-up, which is where the evidence is logged.
+      { id: 'footprints', label: 'Somebody came in', x: 1135, y: 655, size: 116, painted: true },
+    ],
+    decoys: [
+      { id: 'onion', label: 'Onion', x: 905, y: 266, size: 46 },
+      { id: 'ladle', label: 'Ladle', x: 384, y: 178, size: 76 },
+      { id: 'tomato', label: 'Tomato', x: 812, y: 269, size: 42 },
+      { id: 'candle', label: 'Candle', x: 982, y: 262, size: 52 },
+      { id: 'mortar', label: 'Mortar and pestle', x: 112, y: 640, size: 130 },
+    ],
+  },
+  closeUp: { kind: 'footprints', evidence: 'footprints' },
+  interrogation: {
+    suspect: 'Emmanuel',
+    briefing: 'Emmanuel is smoother than Joshua. When you catch him, he will change his story, so be ready to catch him twice.',
+    opening: [
+      { who: 'Emmanuel', text: 'Detective. Sit, sit. Terrible night. Terrible.', mood: 'calm' },
+      { who: 'You', text: 'You and Victor worked together for fifteen years.' },
+      { who: 'Emmanuel', text: 'Like brothers. We had our disagreements, but they were purely professional.', mood: 'calm' },
+    ],
+    rounds: [
+      {
+        testimony: [
+          {
+            who: 'Emmanuel',
+            text: 'After dinner I left them to their family matters. It was not my place.',
+            mood: 'calm',
+            press: { who: 'Emmanuel', text: 'The boy was shouting at Victor. The whole house heard it.', mood: 'calm' },
+          },
+          {
+            who: 'Emmanuel',
+            text: 'At quarter to nine I was in the kitchen, boiling water for tea in the electric kettle.',
+            mood: 'calm',
+            brokenBy: ['kitchen-clock', 'kettle'],
+            press: { who: 'Emmanuel', text: 'Ordinary tea. Two sugars. Do you want the colour of the cup too?', mood: 'angry' },
+          },
+          {
+            who: 'Emmanuel',
+            text: 'I was alone, so nobody can confirm it. That is not a crime.',
+            mood: 'calm',
+            press: { who: 'Emmanuel', text: 'Elizabeth was in her room. Abigail was in the corridor, up and down, as usual.', mood: 'calm' },
+          },
+          {
+            who: 'Emmanuel',
+            text: 'I was still in there when Abigail raised the alarm.',
+            mood: 'calm',
+            press: { who: 'Emmanuel', text: 'I ran out like everybody else. In slippers! My shoes were pinching me.', mood: 'nervous' },
+          },
+        ],
+        breakdown: [
+          { who: 'You', text: 'There was no light from 8:35 to 9:05. So what was powering the kettle?' },
+          { who: 'Emmanuel', text: 'Ah.', mood: 'shocked' },
+          { who: 'Emmanuel', text: 'You are right, you are right. My memory! It was the gas cooker I used.', mood: 'nervous' },
+        ],
+      },
+      {
+        testimony: [
+          {
+            who: 'Emmanuel',
+            text: 'The light went, so I boiled the water on the gas cooker. Anybody would.',
+            mood: 'calm',
+            brokenBy: ['gas-cylinder'],
+            press: { who: 'Emmanuel', text: 'I lit it myself, with a match. It caught the first time.', mood: 'calm' },
+          },
+          {
+            who: 'Emmanuel',
+            text: 'It was very dark. I could hear the wind on the veranda.',
+            mood: 'nervous',
+            press: { who: 'Emmanuel', text: 'From the kitchen, I mean. You can hear everything in this house.', mood: 'nervous' },
+          },
+          {
+            who: 'Emmanuel',
+            text: 'I did not see Victor again after dinner.',
+            mood: 'calm',
+            press: { who: 'Emmanuel', text: 'He went to his study to practise his big speech. I left him to it.', mood: 'angry' },
+          },
+        ],
+        breakdown: [
+          { who: 'You', text: 'The cylinder is empty. The note on it says "Finished, refill tomorrow". Nothing boiled in that kitchen tonight.' },
+          { who: 'Emmanuel', text: '...', mood: 'shocked' },
+          { who: 'Emmanuel', text: 'All right! There was no tea. I went out for air. I walked round the house. Is that a crime?', mood: 'angry' },
+          { who: 'You', text: 'In this haze? At the same time your partner was dying?' },
+          { who: 'Emmanuel', text: 'Why are you wasting time on me? Ask the boy about his tablets.', mood: 'angry' },
+          // Abigail is spreading what the player finds. Part of her plan in docs/case-bible.md.
+          { who: 'Emmanuel', text: 'Yes, we all know. Abigail told us what you found in that bin.', mood: 'calm' },
+        ],
+      },
+    ],
+    wrong: {
+      'gas-cylinder': { who: 'Emmanuel', text: 'The gas? I said the kettle, my friend. Not the cooker.', mood: 'calm' },
+      footprints: { who: 'Emmanuel', text: 'Dust? It is December. There is dust on everything.', mood: 'nervous' },
+      'trophy-mark': { who: 'Emmanuel', text: 'That trophy? It is heavier than it looks. I mean, it always was. We won it together.', mood: 'nervous' },
+      'speech-draft': { who: 'Emmanuel', text: 'Victor and his speeches. He did not show it to me.', mood: 'angry' },
+      'pill-bottle': { who: 'Emmanuel', text: 'There! You see? That boy. So why are you still talking to me?', mood: 'calm' },
+      victor: { who: 'Emmanuel', text: 'Fifteen years. Please, have some respect.', mood: 'angry' },
+    },
+    wrongDefault: { who: 'Emmanuel', text: 'My friend, what has that got to do with me?', mood: 'calm' },
+    shutDown: 'You are guessing. When you have something serious, come back.',
+  },
+  ending: {
+    headline: 'There was never any tea',
+    lead: 'Emmanuel was outside when Victor died, and he changed his story twice to hide it.',
+    question: 'So what happened to his shoes?',
+  },
+}
