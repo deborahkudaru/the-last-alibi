@@ -12,6 +12,7 @@
       .boot { display: grid; height: 100vh; place-content: center; justify-items: center; gap: 1.25rem; font: bold 2rem Georgia, serif; color: #ece9e1; }
       .boot i { width: 11rem; height: 3px; background: #b5cfe2; box-shadow: 0 0 22px 3px #b5cfe2; animation: boot 1.1s ease-in-out infinite alternate; }
       @keyframes boot { from { transform: scaleX(0.25); } }
+      .boot small { font: 1rem system-ui, sans-serif; color: #b5cfe2; }
       .boot button { cursor: pointer; border: 0; background: #b5cfe2; color: #080c12; padding: 0.7rem 1.4rem; font: bold 1rem system-ui, sans-serif; }
     </style>
     <script>
@@ -24,6 +25,10 @@
         }
         document.querySelector('.boot i') ? show() : addEventListener('DOMContentLoaded', show)
       }, true)
+      setTimeout(function () {
+        var line = document.querySelector('.boot i')
+        if (line) line.insertAdjacentHTML('afterend', '<small>Slow connection. Still loading.</small>')
+      }, 7000)
     </script>
   </head>
   <body>

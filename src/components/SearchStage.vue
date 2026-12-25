@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
-import { loadRoom } from '../art/warmUp'
+import { loadAll, roomPictures } from '../art/warmUp'
 import { sfx } from '../audio/sound'
 import type { EvidenceId } from '../data/evidence'
 import type { SearchHandle } from '../game/createSearch'
@@ -13,6 +13,8 @@ import RoomDoor from './RoomDoor.vue'
 
 /** Long enough to see the door, even when the room loads at once. */
 const DOOR_TIME = 900
+/** The game engine is about as heavy as this many pictures. */
+const ENGINE = 8
 
 const props = defineProps<{ paused: boolean }>()
 const caseStore = useCaseStore()
@@ -27,6 +29,8 @@ const notice = ref('')
 /** The picture was lost, and then whether it is taking too long to come back. */
 const dark = ref(false)
 const stuck = ref(false)
+
+const progress = ref(0)
 
 let game: SearchHandle | undefined
 let unmounted = false
@@ -130,9 +134,12 @@ onMounted(async () => {
   window.addEventListener('keyup', onKey)
   const door = new Promise((resolve) => setTimeout(resolve, DOOR_TIME))
   // The pictures and the game engine come down side by side.
-  void loadRoom(search)
+  const pictures = roomPictures(search)
+  const parts = pictures.length + ENGINE
+  void loadAll(pictures, () => (progress.value += 1 / parts))
   try {
     const { createSearch } = await import('../game/createSearch')
+    progress.value += ENGINE / parts
     if (unmounted || !holder.value) return
     const created = await createSearch(holder.value, search, { onFound, onBlackout, onTwist, onPicture, onMiss: () => sfx.miss(), onChange: sync })
     if (unmounted) return created.destroy()
@@ -169,9 +176,11 @@ onBeforeUnmount(() => {
         <p>{{ stuck ? 'They are not coming back. Reload to search this room again. Your finished suspects are saved.' : 'Your search is paused. One moment.' }}</p>
         <button v-if="stuck" type="button" class="btn btn-main" @click="reload">Reload</button>
       </div>
-      <p v-if="state === 'failed'" role="alert" class="absolute inset-0 grid place-items-center p-6 text-center">
-        The scene could not load. Check your connection and refresh the page.
-      </p>
+      <div v-if="state === 'failed'" role="alert" class="absolute inset-0 z-10 grid place-content-center justify-items-center gap-4 bg-night p-6 text-center">
+        <p class="font-display text-3xl text-frost">The door will not open</p>
+        <p>The connection dropped before the room arrived.</p>
+        <button type="button" class="btn btn-main" @click="reload">Try again</button>
+      </div>
       <p class="pointer-events-none absolute inset-x-0 top-1/4 text-center" aria-live="polite">
         <span v-if="notice" :key="notice" class="inline-block animate-pop bg-night/90 px-6 py-3 font-title text-2xl text-frost">{{ notice }}</span>
       </p>
@@ -197,7 +206,7 @@ onBeforeUnmount(() => {
       </button>
     </section>
 
-    <RoomDoor v-if="state === 'loading' || state === 'opening'" :room="title" :ready="state === 'opening'" @entered="state = 'briefing'" />
+    <RoomDoor v-if="state === 'loading' || state === 'opening'" :room="title" :ready="state === 'opening'" :progress="progress" @entered="state = 'briefing'" />
     <GameDialog v-if="state === 'briefing'" :title="`Search: ${title}`" close-label="Start searching" @close="start">
       <p>Find the {{ hud.total }} things on the list. Be quick: finds in a row build a combo, and careless taps cost points.</p>
       <p class="mt-2">Some things are only described. Those are usually the ones that matter.</p>

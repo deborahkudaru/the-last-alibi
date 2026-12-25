@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { warmRoom, warmTalk } from './art/warmUp'
+import { allHere, pagePictures, warmRoom, warmTalk } from './art/warmUp'
 import AccusationStage from './components/AccusationStage.vue'
 import BoardStage from './components/BoardStage.vue'
 import CloseUpStage from './components/CloseUpStage.vue'
@@ -10,11 +10,14 @@ import HowToPlay from './components/HowToPlay.vue'
 import InterrogationStage from './components/InterrogationStage.vue'
 import IntroStage from './components/IntroStage.vue'
 import LevelsStage from './components/LevelsStage.vue'
+import LoadingPage from './components/LoadingPage.vue'
 import ResultsStage from './components/ResultsStage.vue'
 import SearchStage from './components/SearchStage.vue'
 import SettingsDialog from './components/SettingsDialog.vue'
 import TitleStage from './components/TitleStage.vue'
 import TurnPhone from './components/TurnPhone.vue'
+import { PEOPLE } from './data/board'
+import { LEVELS } from './levels'
 import { useCaseStore } from './stores/case'
 import { mustTurn } from './turn'
 
@@ -22,8 +25,17 @@ const caseStore = useCaseStore()
 const panel = ref<'notebook' | 'settings' | 'help' | null>(null)
 const askToTurn = computed(() => mustTurn.value && caseStore.stage !== 'title')
 
+// A page opens when its pictures are here. If they already are, there is no loading screen at all.
+const waitingFor = ref<string[]>([])
+watch(() => [caseStore.stage, caseStore.level.id], () => {
+  const pinned = caseStore.boardCards.filter((id) => !(PEOPLE as string[]).includes(id))
+  const needed = pagePictures(caseStore.stage, caseStore.level, LEVELS, pinned)
+  waitingFor.value = allHere(needed) ? [] : needed
+}, { immediate: true })
+
 // Slow connections need a head start, so the next pictures come down while the player reads or searches.
-watch(() => caseStore.stage, async (stage) => {
+watch([() => caseStore.stage, () => waitingFor.value.length], async ([stage, waiting]) => {
+  if (waiting) return
   await nextTick()
   // The page being looked at goes first.
   await Promise.allSettled([...document.images].map((image) => image.decode()))
@@ -34,7 +46,8 @@ watch(() => caseStore.stage, async (stage) => {
 </script>
 
 <template>
-  <TitleStage v-if="caseStore.stage === 'title'" @help="panel = 'help'" />
+  <LoadingPage v-if="waitingFor.length" :key="caseStore.stage" :stage="caseStore.stage" :pictures="waitingFor" @ready="waitingFor = []" />
+  <TitleStage v-else-if="caseStore.stage === 'title'" @help="panel = 'help'" />
   <LevelsStage v-else-if="caseStore.stage === 'levels'" />
   <IntroStage v-else-if="['intro', 'epilogue'].includes(caseStore.stage)" />
   <SearchStage v-else-if="caseStore.stage === 'search'" :paused="panel !== null || askToTurn" />
@@ -44,7 +57,7 @@ watch(() => caseStore.stage, async (stage) => {
   <BoardStage v-else-if="caseStore.stage === 'board'" />
   <ResultsStage v-else />
 
-  <div class="fixed top-3 right-3 z-30 flex gap-2 short:top-1.5 short:right-1.5">
+  <div v-if="!waitingFor.length" class="fixed top-3 right-3 z-30 flex gap-2 short:top-1.5 short:right-1.5">
     <button v-if="!['title', 'levels', 'board'].includes(caseStore.stage)" type="button" class="btn rounded-full! px-4! text-base!" @click="panel = 'notebook'">
       Notebook ({{ caseStore.found.length }})
     </button>

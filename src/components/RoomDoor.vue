@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { watch } from 'vue'
 import { sfx } from '../audio/sound'
+import LoadingBar from './LoadingBar.vue'
 
 /** Covers a room while it loads. When it is ready, the door swings open and the player walks in. */
-const props = defineProps<{ room: string; ready: boolean }>()
+const props = defineProps<{ room: string; ready: boolean; progress: number }>()
 const emit = defineEmits<{ entered: [] }>()
 
 watch(() => props.ready, (ready) => ready && sfx.creak())
@@ -31,10 +32,15 @@ watch(() => props.ready, (ready) => ready && sfx.creak())
         <i class="light" /><i class="spill" />
       </template>
     </div>
+    <LoadingBar v-if="!ready" :progress="progress" class="late absolute inset-x-0 bottom-4 px-5 short:inset-x-auto short:right-6 short:bottom-auto short:w-[30%] short:px-0 lg:inset-x-auto lg:right-[9%] lg:bottom-auto lg:w-[22%] lg:px-0" />
   </div>
 </template>
 
 <style scoped>
+/* Not worth reading if the room is already here. */
+.late { animation: late 1s step-end; }
+@keyframes late { from { visibility: hidden; } }
+
 .doorway {
   position: relative;
   height: min(78%, 36rem);
