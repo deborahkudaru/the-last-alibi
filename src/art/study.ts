@@ -1,3 +1,5 @@
+import type { RoomLayers } from '../levels/types'
+
 /** Small repeatable random generator, so the clutter looks the same every time. */
 function seeded(seed: number) {
   return () => {
@@ -24,7 +26,8 @@ function books(random: () => number, x: number, right: number, floor: number, ga
   return out
 }
 
-export function studySvg(width: number, height: number): string {
+/** The study in layers, from the night outside to what stands nearest, so light and shadow can fall between them. */
+function draw() {
   const random = seeded(77)
   const shelf = (y: number) => `<rect x="872" y="${y}" width="376" height="11" fill="#3e4960"/><rect x="872" y="${y + 11}" width="376" height="8" fill="#000005" opacity=".35"/>`
   const louvres = Array.from({ length: 11 }, (_, i) => `<path d="M436 ${98 + i * 22}h248" stroke="#acddff" stroke-width="3" opacity=".45"/><path d="M436 ${104 + i * 22}h248" stroke="#323748" stroke-width="2" opacity=".5"/>`).join('')
@@ -38,11 +41,10 @@ export function studySvg(width: number, height: number): string {
   const papers = Array.from({ length: 7 }, () => {
     const x = 300 + random() * 130
     const y = 446 + random() * 28
-    return `<rect x="${x}" y="${y}" width="52" height="24" fill="#9bcdff" transform="rotate(${random() * 50 - 25} ${x + 26} ${y + 12})" opacity=".85"/>`
+    return `<rect x="${x}" y="${y}" width="52" height="24" fill="#a4b9d3" transform="rotate(${random() * 50 - 25} ${x + 26} ${y + 12})" opacity=".85"/>`
   }).join('')
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 1280 720">
-<defs>
+  const defs = `<defs>
 <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#1d2b3c"/><stop offset="1" stop-color="#2f435b"/></linearGradient>
 <linearGradient id="haze" x2="0" y2="1"><stop stop-color="#4c566e"/><stop offset=".6" stop-color="#7f96bc"/><stop offset="1" stop-color="#647291"/></linearGradient>
 <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#46536c"/><stop offset="1" stop-color="#242938"/></linearGradient>
@@ -53,15 +55,18 @@ export function studySvg(width: number, height: number): string {
 <radialGradient id="lamp" cx=".27" cy=".55" r=".5"><stop stop-color="#a2cbff" stop-opacity=".62"/><stop offset=".5" stop-color="#93acd5" stop-opacity=".18"/><stop offset="1" stop-color="#93acd5" stop-opacity="0"/></radialGradient>
 <radialGradient id="spill" cx=".44" cy=".3" r=".42"><stop stop-color="#98b7e6" stop-opacity=".4"/><stop offset="1" stop-color="#98b7e6" stop-opacity="0"/></radialGradient>
 <radialGradient id="dark" cx=".48" cy=".52" r=".72"><stop offset=".5" stop-color="#06070d" stop-opacity="0"/><stop offset="1" stop-color="#06070d" stop-opacity=".82"/></radialGradient>
-</defs>
-<rect width="1280" height="565" fill="url(#wall)"/>${damask}
+</defs>`
+  const outside = `<rect x="380" y="50" width="360" height="330" fill="url(#haze)"/><circle cx="610" cy="150" r="60" fill="#aadaff" opacity=".18"/><circle cx="610" cy="150" r="34" fill="#cfe9ff" opacity=".75"/>
+<path d="M380 300q70-34 150-16t210-20v116H380z" fill="#46546f"/><path d="M380 322h360v58H380z" fill="#333e55"/>
+<g fill="#2c364b"><path d="M488 330q-6-70 4-128l7 1q-7 60 2 127z"/><path d="M494 204q-44-30-66 4 30-14 66-4zM494 204q-30-52-64-36 40 4 64 36zM496 204q4-50 40-52-26 20-40 52zM496 204q44-24 62 12-28-18-62-12zM495 205q34 6 36 42-14-28-36-42zM495 205q-36 6-40 38 16-26 40-38z"/></g>`
+  const wall = `<path fill-rule="evenodd" d="M0 0h1280v565H0zM434 90v244h252V90z" fill="url(#wall)"/>${damask}
 <rect y="420" width="1280" height="145" fill="#272d3e"/><path d="M0 420h1280" stroke="#52627f" stroke-width="7"/>
 ${Array.from({ length: 13 }, (_, i) => `<rect x="${i * 102 + 10}" y="440" width="82" height="106" fill="none" stroke="#171b26" stroke-width="4"/>`).join('')}
 <rect y="560" width="1280" height="160" fill="url(#floor)"/>${boards}
-
-<rect x="420" y="76" width="280" height="272" fill="#202533"/><rect x="434" y="90" width="252" height="244" fill="url(#haze)"/>
-<circle cx="610" cy="150" r="34" fill="#aadaff" opacity=".45"/>${louvres}${bars}<path d="M434 212h252" stroke="#191d29" stroke-width="6"/>
-<path d="M372 58h70c8 90-6 200-30 330h-46c14-110 12-220 6-330zM678 58h72c-6 110-8 220 8 330h-48c-26-130-40-240-32-330z" fill="url(#curtain)"/>
+<path fill-rule="evenodd" d="M420 76h280v272H420zM434 90v244h252V90z" fill="#202533"/>
+${louvres}${bars}<path d="M434 212h252" stroke="#191d29" stroke-width="6"/>
+<ellipse cx="560" cy="700" rx="420" ry="46" fill="#2d2d41"/><ellipse cx="560" cy="700" rx="384" ry="36" fill="none" stroke="#7e9ec2" stroke-width="5" stroke-dasharray="18 10"/><ellipse cx="560" cy="702" rx="330" ry="26" fill="#3c4059"/>`
+  const middle = `<path d="M372 58h70c8 90-6 200-30 330h-46c14-110 12-220 6-330zM678 58h72c-6 110-8 220 8 330h-48c-26-130-40-240-32-330z" fill="url(#curtain)"/>
 <path d="M352 56h416" stroke="#728eb2" stroke-width="9" stroke-linecap="round"/><circle cx="350" cy="56" r="9" fill="#8fb6e6"/><circle cx="770" cy="56" r="9" fill="#8fb6e6"/>
 
 <g><rect x="44" y="96" width="112" height="86" fill="#6a84a5"/><rect x="54" y="106" width="92" height="66" fill="#86acde"/><path d="M54 172v-20l24-22 20 16 22-26 26 28v24z" fill="#3d4d66"/><circle cx="124" cy="122" r="8" fill="#a9deff"/></g>
@@ -70,7 +75,7 @@ ${Array.from({ length: 13 }, (_, i) => `<rect x="${i * 102 + 10}" y="440" width=
 <rect x="58" y="206" width="74" height="60" fill="#a3d9ff"/><rect x="58" y="206" width="74" height="17" fill="#50516f"/><path d="M66 232h58M66 242h58M66 252h40" stroke="#495e7d" stroke-width="3" stroke-dasharray="6 5"/>
 
 <rect x="36" y="330" width="176" height="272" fill="url(#metal)"/>
-${[338, 426, 514].map((y) => `<rect x="46" y="${y}" width="156" height="78" fill="none" stroke="#212e41" stroke-width="4"/><rect x="104" y="${y + 40}" width="40" height="9" fill="#92c6ff"/><rect x="100" y="${y + 14}" width="48" height="15" fill="#9accff"/>`).join('')}
+${[338, 426, 514].map((y) => `<rect x="46" y="${y}" width="156" height="78" fill="none" stroke="#212e41" stroke-width="4"/><rect x="104" y="${y + 40}" width="40" height="9" fill="#7f9bbd"/><rect x="100" y="${y + 14}" width="48" height="15" fill="#8ea8c8"/>`).join('')}
 <g><rect x="50" y="276" width="92" height="54" rx="6" fill="#303448"/><circle cx="74" cy="304" r="17" fill="#181b28"/><circle cx="74" cy="304" r="10" fill="#2d374c"/><rect x="99" y="288" width="34" height="12" fill="#a0d0ff"/><circle cx="106" cy="315" r="5" fill="#8fb6e6"/><circle cx="124" cy="315" r="5" fill="#8fb6e6"/><path d="M134 276l30-60" stroke="#75a0d6" stroke-width="3"/></g>
 
 <rect x="860" y="60" width="400" height="532" fill="#1c202d"/><rect x="872" y="72" width="376" height="508" fill="#10131c"/>
@@ -93,9 +98,8 @@ ${books(random, 878, 1080, 570)}<rect x="1096" y="500" width="130" height="70" f
 <path d="M534 415q7 5 14 1M566 412q7 5 14 0" stroke="#28150c" stroke-width="4" fill="none"/><path d="M552 418q-3 12 5 13" stroke="#4a2a18" stroke-width="4" fill="none"/><path d="M546 440h20" stroke="#3a1c12" stroke-width="4"/>
 <path d="M514 396C506 334 598 320 606 380l-2 10z" fill="#3f415a"/><path d="M512 390l96-18 2 17-95 19z" fill="#565d7f"/><path d="M532 356l6 30M556 344l4 36M582 346v30" stroke="#2d2d40" stroke-width="4"/><circle cx="550" cy="334" r="11" fill="#86acde"/>
 <path d="M470 466q30-20 58 0zM650 466q-20-18-52 0z" fill="#6b4128"/>
-</g>
-
-<path d="M286 440h552l42 66H242z" fill="url(#top)"/>${papers}
+</g>`
+  const near = `<path d="M286 440h552l42 66H242z" fill="url(#top)"/>${papers}
 <path d="M242 506h638v20H242z" fill="#627596"/><path d="M258 526h606v116H258z" fill="url(#wood)"/>
 <rect x="282" y="542" width="150" height="40" fill="none" stroke="#171924" stroke-width="4"/><rect x="282" y="592" width="150" height="40" fill="none" stroke="#171924" stroke-width="4"/><rect x="690" y="542" width="150" height="90" fill="none" stroke="#171924" stroke-width="4"/><rect x="456" y="542" width="210" height="100" fill="#181b26"/>
 <g fill="#8fb6e6"><circle cx="357" cy="562" r="6"/><circle cx="357" cy="612" r="6"/><circle cx="708" cy="588" r="6"/></g>
@@ -105,11 +109,24 @@ ${books(random, 878, 1080, 570)}<rect x="1096" y="500" width="130" height="70" f
 <g><rect x="744" y="428" width="88" height="14" fill="#304567"/><rect x="750" y="414" width="78" height="14" fill="#677f9f"/><rect x="742" y="442" width="94" height="15" fill="#282c3f"/></g>
 <g><path d="M772 466h32v28h-32z" fill="#9cd0ff"/><path d="M804 472q14 6 0 15" stroke="#9cd0ff" stroke-width="5" fill="none"/><ellipse cx="788" cy="467" rx="16" ry="5" fill="#2a3041"/></g>
 <rect x="556" y="480" width="38" height="18" rx="4" fill="#111825"/><rect x="560" y="483" width="30" height="12" fill="#374f6f"/>
-
-<ellipse cx="560" cy="700" rx="420" ry="46" fill="#2d2d41"/><ellipse cx="560" cy="700" rx="384" ry="36" fill="none" stroke="#7e9ec2" stroke-width="5" stroke-dasharray="18 10"/><ellipse cx="560" cy="702" rx="330" ry="26" fill="#3c4059"/>
 <g><path d="M876 604h84l-11 88h-62z" fill="#435d7e"/><path d="M880 604h76l-4 14h-68z" fill="#1f2b3d"/><circle cx="938" cy="603" r="14" fill="#9bcdff"/><circle cx="892" cy="606" r="11" fill="#8bb8f1"/><path d="M896 624l6 62M918 624v64M940 624l-6 62" stroke="#2d3f57" stroke-width="4"/></g>
 <g><path d="M40 628h172v84H40z" fill="#657da1"/><path d="M40 628l-22-24h54l20 24zM212 628l24-22h-56l-20 22z" fill="#7b99c5"/><path d="M52 628h148v24H52z" fill="#222837"/><path d="M84 680h80" stroke="#414f67" stroke-width="5"/></g>
-<g><path d="M1180 640h64l-8 74h-48z" fill="#4c546f"/><path d="M1212 642q-50-50-30-102 22 40 30 102 2-80 34-120 12 60-34 120 30-46 58-46-8 38-58 46" fill="#3d5d76"/></g>
-<rect width="1280" height="720" fill="url(#spill)"/><rect width="1280" height="720" fill="url(#lamp)"/><rect width="1280" height="720" fill="url(#dark)"/>
-</svg>`
+<g><path d="M1180 640h64l-8 74h-48z" fill="#4c546f"/><path d="M1212 642q-50-50-30-102 22 40 30 102 2-80 34-120 12 60-34 120 30-46 58-46-8 38-58 46" fill="#3d5d76"/></g>`
+  return { defs, outside, wall, middle, near }
+}
+
+const wrap = (width: number, height: number, content: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 1280 720">${content}</svg>`
+
+export function studyLayers(width: number, height: number): RoomLayers {
+  const { defs, outside, wall, middle, near } = draw()
+  const layer = (content: string) => wrap(width, height, `${defs}\n${content}`)
+  return { outside: layer(outside), wall: layer(wall), middle: layer(middle), near: layer(near) }
+}
+
+/** The whole room in one picture, with its light painted in. */
+export function studySvg(width: number, height: number): string {
+  const { defs, outside, wall, middle, near } = draw()
+  return wrap(width, height, `${defs}\n${outside}\n${wall}\n${middle}\n${near}
+<rect width="1280" height="720" fill="url(#spill)"/><rect width="1280" height="720" fill="url(#lamp)"/><rect width="1280" height="720" fill="url(#dark)"/>`)
 }

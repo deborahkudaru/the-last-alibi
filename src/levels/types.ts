@@ -28,8 +28,19 @@ export interface Blackout {
   endText: string
 }
 
+/** A room cut into layers, each a full-size SVG. */
+export interface RoomLayers {
+  /** Seen through the window. */
+  outside: string
+  wall: string
+  middle: string
+  near: string
+}
+
 export interface SearchScene {
   art: (width: number, height: number) => string
+  /** Rooms with layers are lit by real lights, and throw shadows. */
+  layers?: (width: number, height: number) => RoomLayers
   targets: Target[]
   /** Never on the list. They keep the room cluttered. */
   decoys: Target[]

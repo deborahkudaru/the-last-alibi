@@ -1,4 +1,4 @@
-import { studySvg } from '../art/study'
+import { studyLayers, studySvg } from '../art/study'
 import type { Level } from './types'
 
 export const STUDY: Level = {
@@ -17,6 +17,7 @@ export const STUDY: Level = {
   },
   search: {
     art: studySvg,
+    layers: studyLayers,
     light: { x: 320, y: 420 },
     blackout: {
       kind: 'dark',

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { sfx } from '../audio/sound'
 import type { EvidenceId } from '../data/evidence'
 import type { Character, Line, Mood } from '../levels/types'
@@ -46,6 +46,23 @@ const face = computed<{ who: Character; mood: Mood }>(() => {
 })
 
 const { shown, done, finish } = useTypewriter(() => (briefed.value ? line.value.text : ''), () => sfx.letter(line.value.who))
+
+/** How close the suspect is to breaking. It drives the face and the camera. */
+const stress = computed(() => {
+  if (face.value.who !== script.suspect) return 0
+  if (slam.value) return 1
+  if (shutDown.value) return 0.7
+  if (phase.value === 'breakdown') return 0.6 + (0.4 * (position.value + 1)) / lines.value.length
+  if (phase.value === 'opening') return 0.05
+  return 0.15 + (roundIndex.value / script.rounds.length) * 0.4 + (TRUST - trust.value) * 0.12
+})
+
+const camera = useTemplateRef('camera')
+watch(jolt, () => {
+  if (!settings.shake) return
+  const at = ['0 0', '-9px 5px', '8px -6px', '-6px -3px', '4px 4px', '0 0']
+  camera.value?.animate(at.map((translate) => ({ translate })), 450)
+})
 
 function next() {
   if (!done.value) return finish()
@@ -108,15 +125,24 @@ onBeforeUnmount(() => clearTimeout(slamTimer))
   <main class="relative h-dvh overflow-hidden bg-[radial-gradient(ellipse_at_70%_25%,#41698f_0%,#1d3550_35%,#070d16_78%)]">
     <h1 class="sr-only">Question {{ caseStore.level.profile.name }}</h1>
     <!-- Living room, out of focus -->
-    <svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 size-full blur-md" aria-hidden="true">
+    <svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 size-full blur-md transition-transform duration-[1800ms] ease-out" :style="{ transform: `scale(${1.04 + stress * 0.08})` }" aria-hidden="true">
       <path d="M760 60h330v330H760z" fill="#7697c9" /><path d="M815 60v330M870 60v330M925 60v330M980 60v330M1035 60v330M760 225h330" stroke="#1e2536" stroke-width="9" /><path d="M690 40h90l-30 400h-60zM1070 40h90v400h-60z" fill="#2f364e" />
       <path d="M80 120h180v120H80zM300 90h110v150H300z" fill="#485f81" /><path d="M0 520q300-90 640-60t640-10v270H0z" fill="#293c55" /><path d="M120 330q10-60 60-60t60 60z" fill="#99ccff" /><path d="M176 330h8v160h-8z" fill="#536e93" />
     </svg>
+    <!-- One hanging lamp, never quite still -->
+    <svg viewBox="0 0 800 720" class="absolute top-0 left-1/2 h-full max-w-none origin-top -translate-x-1/2 animate-lamp" aria-hidden="true">
+      <defs><linearGradient id="cone" x2="0" y2="1"><stop stop-color="#cfe8ff" stop-opacity=".5" /><stop offset="1" stop-color="#cfe8ff" stop-opacity="0" /></linearGradient></defs>
+      <path d="M352 62h96l250 658H102z" fill="url(#cone)" /><path d="M400 0v34" stroke="#0a121d" stroke-width="5" /><path d="M376 34h48l30 30H346z" fill="#0e1826" /><path d="M350 64h100" stroke="#e9f5ff" stroke-width="6" stroke-linecap="round" />
+    </svg>
     <div class="absolute inset-0 bg-linear-to-t from-night via-night/10" />
 
-    <div :key="jolt" class="absolute inset-0" :class="{ 'animate-shake': jolt > 0 && settings.shake }">
-      <SuspectPortrait :key="face.who" :who="face.who" :mood="face.mood" class="absolute bottom-[24%] left-1/2 h-[72%] max-w-full -translate-x-1/2 max-sm:bottom-[29%] max-sm:h-[55%] short:-top-[6%] short:bottom-auto short:h-[80%]" />
+    <!-- The camera moves in as the suspect starts to break. -->
+    <div ref="camera" class="absolute inset-0">
+      <div class="absolute inset-0 origin-[50%_38%] transition-transform duration-[1800ms] ease-out" :style="{ transform: `scale(${1 + stress * 0.3})` }">
+        <SuspectPortrait :key="face.who" alive :who="face.who" :mood="face.mood" :stress="stress" :speech="line.who === 'You' ? '' : shown" class="absolute bottom-[24%] left-1/2 h-[72%] max-w-full -translate-x-1/2 max-sm:bottom-[29%] max-sm:h-[55%] short:-top-[6%] short:bottom-auto short:h-[80%]" />
+      </div>
     </div>
+    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_38%,transparent_30%,#04070d_85%)] transition-opacity duration-[1800ms]" :style="{ opacity: 0.35 + stress * 0.55 }" />
 
     <div class="absolute top-4 left-4 short:top-2" role="img" :aria-label="`Trust: ${trust} of ${TRUST}`">
       <p class="font-title text-lg">Trust</p>

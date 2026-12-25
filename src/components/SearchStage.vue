@@ -106,6 +106,11 @@ watch(
   (frozen) => game?.scene.freeze(frozen),
 )
 
+function start() {
+  state.value = 'playing'
+  game?.scene.begin()
+}
+
 function closeCard() {
   newEvidence.value = null
   finishIfDone()
@@ -178,22 +183,22 @@ onBeforeUnmount(() => {
         <p><span class="block text-xs text-paper/80 short:hidden">Bonus time</span><b class="text-xl short:text-base" :class="hud.left < 30 ? 'text-[#ff9b85]' : ''">{{ Math.floor(hud.left / 60) }}:{{ String(hud.left % 60).padStart(2, '0') }}</b></p>
         <p><span class="block text-xs text-paper/80 short:hidden">Found</span><b class="text-xl short:text-base">{{ hud.found }}/{{ hud.total }}</b></p>
       </div>
-      <ul class="grid min-w-0 flex-1 basis-80 grid-cols-3 gap-1.5 max-sm:basis-full max-sm:grid-cols-2 short:block short:basis-auto short:space-y-1">
+      <ul class="grid min-w-0 flex-1 basis-80 grid-cols-3 gap-1.5 max-sm:order-1 max-sm:basis-full max-sm:grid-cols-2 short:block short:basis-auto short:space-y-1">
         <!-- Empty slots keep their height, so the scene never shifts under the player's finger. -->
-        <li v-for="(target, slot) in listed" :key="slot" class="min-h-[2.1rem] short:min-h-7">
-          <span v-if="target" :key="target.id" class="block animate-pop border border-edge bg-night px-2 py-1 text-center font-title leading-tight short:text-sm">{{ target.label }}</span>
+        <li v-for="(target, slot) in listed" :key="slot" class="min-h-[2.1rem] max-sm:min-h-7 short:min-h-7">
+          <span v-if="target" :key="target.id" class="block animate-pop border border-edge bg-night px-2 py-1 text-center font-title leading-tight max-sm:px-1 max-sm:text-[clamp(0.76rem,3.55vw,0.95rem)] short:text-sm">{{ target.label }}</span>
         </li>
       </ul>
-      <button type="button" class="btn min-w-32 short:min-w-0" :disabled="state !== 'playing' || dark || hud.hintIn > 0" @click="hint">
+      <button type="button" class="btn min-w-32 max-sm:ml-auto max-sm:min-w-24 max-sm:px-3 short:min-w-0" :disabled="state !== 'playing' || dark || hud.hintIn > 0" @click="hint">
         {{ hud.hintIn > 0 ? `Hint in ${hud.hintIn}s` : 'Hint' }}
       </button>
     </section>
 
     <RoomDoor v-if="state === 'loading' || state === 'opening'" :room="title" :ready="state === 'opening'" @entered="state = 'briefing'" />
-    <GameDialog v-if="state === 'briefing'" :title="`Search: ${title}`" close-label="Start searching" @close="state = 'playing'">
+    <GameDialog v-if="state === 'briefing'" :title="`Search: ${title}`" close-label="Start searching" @close="start">
       <p>Find the {{ hud.total }} things on the list. Be quick: finds in a row build a combo, and careless taps cost points.</p>
       <p class="mt-2">Some things are only described. Those are usually the ones that matter.</p>
-      <p class="mt-2 text-frost sm:hidden">Turn your phone sideways for a bigger view.</p>
+      <p class="mt-2 text-frost sm:hidden">Drag to look around the room. Pinch to zoom in.</p>
     </GameDialog>
     <EvidenceCard v-if="newEvidence" :id="newEvidence" :key="newEvidence" @close="closeCard" />
   </main>

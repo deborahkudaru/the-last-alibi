@@ -179,7 +179,7 @@ const groups = computed(() =>
     <template v-else>
       <h1 class="sr-only">The accusation</h1>
       <div :key="jolt" class="absolute inset-0" :class="{ 'animate-shake': jolt > 0 && settings.shake }">
-        <SuspectPortrait :key="face.who" :who="face.who" :mood="face.mood" class="absolute bottom-[24%] left-1/2 h-[72%] max-w-full -translate-x-1/2 max-sm:bottom-[29%] max-sm:h-[55%] short:-top-[6%] short:bottom-auto short:h-[80%]" />
+        <SuspectPortrait :key="face.who" alive :who="face.who" :mood="face.mood" :stress="0.4" :speech="line?.who === 'You' ? '' : shown" class="absolute bottom-[24%] left-1/2 h-[72%] max-w-full -translate-x-1/2 max-sm:bottom-[29%] max-sm:h-[55%] short:-top-[6%] short:bottom-auto short:h-[80%]" />
       </div>
       <div class="absolute top-4 left-4 short:top-2" role="img" :aria-label="`${proven} of ${script.questions.length} things proven`">
         <p class="font-title text-lg">Proven</p>

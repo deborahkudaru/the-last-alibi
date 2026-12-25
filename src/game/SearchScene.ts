@@ -1,10 +1,13 @@
 import Phaser from 'phaser'
 import type { SearchScene as SceneData, Target } from '../levels/types'
 import { settings } from '../settings'
+import { LitRoom } from './LitRoom'
 import { NOISE_PENALTY, SearchRound } from './searchRound'
+import { clampView, pixels, type View, visible, zoomAt } from './view'
 
 const HINT_RECHARGE = 20 // seconds
 const TORCH_REACH = 130
+const DRAG_START = 9 // how far a finger moves before a tap becomes a drag
 const TIDY_EVERY = 8 // seconds
 const TIDY_PAIRS = 3
 const STEPS = { quiet: 7, warning: 1.3, danger: 2.6 } // seconds
@@ -29,6 +32,11 @@ export class SearchScene extends Phaser.Scene {
   hintReadyAt = 0
   frozen = false
 
+  private view: View = { x: SCENE.width / 2, y: SCENE.height / 2, zoom: 1 }
+  private press: { x: number; y: number; dragging: boolean } | null = null
+  private pinch: { distance: number; zoom: number } | null = null
+  /** Set for rooms that have layers, unless the browser cannot draw lights. */
+  private room: LitRoom | null = null
   private sprites = new Map<string, Phaser.GameObjects.Image>()
   private darkness!: Phaser.GameObjects.Image
   private shade!: Phaser.GameObjects.Rectangle
@@ -50,8 +58,9 @@ export class SearchScene extends Phaser.Scene {
 
   constructor(
     private readonly level: SceneData,
-    private readonly images: Map<string, HTMLImageElement>,
-    private readonly resolution: number,
+    private readonly images: Map<string, HTMLImageElement | HTMLCanvasElement>,
+    /** Screen pixels for each CSS pixel. */
+    private readonly density: number,
     private readonly callbacks: SearchCallbacks,
   ) {
     super('search')
@@ -59,25 +68,45 @@ export class SearchScene extends Phaser.Scene {
   }
 
   create() {
-    for (const [key, image] of this.images) this.textures.addImage(key, image)
+    for (const [key, image] of this.images) {
+      if (key.endsWith('-relief')) continue
+      const relief = this.images.get(`${key}-relief`)
+      if (image instanceof HTMLCanvasElement) this.textures.addCanvas(key, image)
+      else this.textures.addImage(key, image, relief as HTMLImageElement | undefined)
+    }
     this.makeLightTextures()
     this.renderer.on('losewebgl', () => this.callbacks.onPicture(true))
     this.renderer.on('restorewebgl', () => this.callbacks.onPicture(false))
 
     const { width, height } = SCENE
-    this.cameras.main.setZoom(this.resolution).centerOn(width / 2, height / 2)
-    this.add.image(width / 2, height / 2, 'room').setDisplaySize(width, height)
+    // An upright phone sees part of the room, so it starts at the far end and turns to the lamp.
+    this.look({ ...this.view, x: width })
+    let shape = this.scale.width
+    this.scale.on('resize', () => {
+      // Turning the phone starts again from the widest view.
+      const turned = shape !== this.scale.width
+      shape = this.scale.width
+      this.look({ ...this.view, zoom: turned ? 1 : this.view.zoom })
+    })
+    if (this.images.has('wall') && this.renderer.type === Phaser.WEBGL) {
+      this.room = new LitRoom(this, SCENE, this.level.light, this.calm)
+    } else {
+      for (const key of ['room', 'outside', 'wall', 'middle', 'near']) {
+        if (this.images.has(key)) this.add.image(width / 2, height / 2, key).setDisplaySize(width, height)
+      }
+    }
 
     for (const target of [...this.level.targets, ...this.level.decoys]) {
       if (target.painted) continue
       const sprite = this.add.image(target.x, target.y, target.id).setDisplaySize(target.size, target.size)
       // Slightly dimmed, so objects sit in the room instead of floating on top of it.
       sprite.setAngle(target.angle ?? 0).setTint(0xaebfd1)
+      this.room?.add(target.id, sprite)
       this.sprites.set(target.id, sprite)
       this.places.set(target.id, { x: target.x, y: target.y, size: target.size })
     }
 
-    this.glow = this.add.image(this.level.light.x, this.level.light.y, 'light').setDisplaySize(520, 520).setTint(0x8cc4ff).setAlpha(0.28).setBlendMode('ADD')
+    this.glow = this.add.image(this.level.light.x, this.level.light.y, 'light').setDisplaySize(520, 520).setTint(0x8cc4ff).setAlpha(0.28).setBlendMode('ADD').setDepth(6)
 
     this.add.particles(0, 0, 'light', {
       x: { min: 0, max: width },
@@ -90,7 +119,7 @@ export class SearchScene extends Phaser.Scene {
       tint: 0xcfe4ff,
       frequency: 140,
       blendMode: 'ADD',
-    })
+    }).setDepth(9)
 
     this.sparks = this.add
       .particles(0, 0, 'light', {
@@ -108,16 +137,90 @@ export class SearchScene extends Phaser.Scene {
     this.shade = this.add.rectangle(width / 2, height / 2, width, height, 0x03060c).setDepth(51).setAlpha(0)
     this.crosshair = this.add.circle(width / 2, height / 2, 20).setStrokeStyle(4, 0xbfe2ff).setDepth(70).setVisible(false)
 
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.aim(p.worldX, p.worldY))
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      const distance = Math.hypot(p.worldX - this.darkness.x, p.worldY - this.darkness.y)
-      this.aim(p.worldX, p.worldY)
-      this.crosshair.setVisible(false)
-      // By touch, tapping a dark corner is how you point the torch, so it is not a mistake.
-      const pointing = !this.clear && p.wasTouch && distance > TORCH_REACH
-      if (pointing && !this.round.hit(p.worldX, p.worldY)) return
-      this.tap(p.worldX, p.worldY)
+    this.input.addPointer(1)
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.pressDown(p))
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.pressMove(p))
+    this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.pressUp(p))
+    this.input.on('wheel', (p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
+      this.look(zoomAt(this.view, this.view.zoom * Math.exp(-dy * 0.0012), this.at(p), this.scale, SCENE))
     })
+  }
+
+  /** The point of the room under a finger or the mouse. */
+  private at(p: Phaser.Input.Pointer) {
+    const scale = pixels(this.view, this.scale, SCENE)
+    return { x: this.view.x + (p.x - this.scale.width / 2) / scale, y: this.view.y + (p.y - this.scale.height / 2) / scale }
+  }
+
+  private look(view: View) {
+    this.view = clampView(view, this.scale, SCENE)
+    this.cameras.main.setZoom(pixels(this.view, this.scale, SCENE)).centerOn(this.view.x, this.view.y)
+  }
+
+  /** Turns the view smoothly, for example towards a hint. */
+  private turnTo(x: number, y: number, duration = 500) {
+    this.tweens.killTweensOf(this.view)
+    if (this.calm) return this.look({ ...this.view, x, y })
+    // Aim for somewhere the view can really be, so it does not stop suddenly at a wall.
+    const to = clampView({ ...this.view, x, y }, this.scale, SCENE)
+    this.tweens.add({ targets: this.view, x: to.x, y: to.y, duration, ease: 'Sine.easeInOut', onUpdate: (_tween, view: View) => this.look({ ...view }), persist: false })
+  }
+
+  /** True when a good part of the room is out of sight, so looking around means dragging. */
+  private get roaming() {
+    return visible(this.view, this.scale, SCENE).width < SCENE.width * 0.8
+  }
+
+  private pressDown(p: Phaser.Input.Pointer) {
+    this.tweens.killTweensOf(this.view)
+    this.crosshair.setVisible(false)
+    const { pointer1, pointer2 } = this.input
+    if (pointer1.isDown && pointer2.isDown) {
+      this.press = null
+      this.pinch = { distance: Phaser.Math.Distance.BetweenPoints(pointer1, pointer2), zoom: this.view.zoom }
+      return
+    }
+    this.press = { x: p.x, y: p.y, dragging: false }
+  }
+
+  private pressMove(p: Phaser.Input.Pointer) {
+    const { pointer1, pointer2 } = this.input
+    if (this.pinch && pointer1.isDown && pointer2.isDown) {
+      const spread = Phaser.Math.Distance.BetweenPoints(pointer1, pointer2) / this.pinch.distance
+      const middle = this.at({ x: (pointer1.x + pointer2.x) / 2, y: (pointer1.y + pointer2.y) / 2 } as Phaser.Input.Pointer)
+      return this.look(zoomAt(this.view, this.pinch.zoom * spread, middle, this.scale, SCENE))
+    }
+    const { press } = this
+    const seen = visible(this.view, this.scale, SCENE)
+    const canPan = seen.width < SCENE.width - 1 || seen.height < SCENE.height - 1
+    if (press && canPan) {
+      if (!press.dragging && Math.hypot(p.x - press.x, p.y - press.y) > DRAG_START * this.density) press.dragging = true
+      if (press.dragging) {
+        const scale = pixels(this.view, this.scale, SCENE)
+        this.look({ ...this.view, x: this.view.x - (p.x - press.x) / scale, y: this.view.y - (p.y - press.y) / scale })
+        Object.assign(press, { x: p.x, y: p.y })
+      }
+    }
+    const { x, y } = this.at(p)
+    // Dragging the view keeps the torch in the middle of it, like a light on a helmet.
+    this.aim(p.wasTouch && this.roaming ? this.view.x : x, y)
+  }
+
+  private pressUp(p: Phaser.Input.Pointer) {
+    const { press } = this
+    this.press = null
+    if (this.pinch) {
+      if (!this.input.pointer1.isDown && !this.input.pointer2.isDown) this.pinch = null
+      return
+    }
+    if (!press || press.dragging) return
+    const { x, y } = this.at(p)
+    const distance = Math.hypot(x - this.darkness.x, y - this.darkness.y)
+    this.aim(x, y)
+    // By touch, tapping a dark corner is how you point the torch, so it is not a mistake.
+    const pointing = !this.clear && p.wasTouch && distance > TORCH_REACH
+    if (pointing && !this.round.hit(x, y)) return
+    this.tap(x, y)
   }
 
   /** Arrow keys move a crosshair and Enter or Space taps, for playing without a mouse. */
@@ -138,6 +241,11 @@ export class SearchScene extends Phaser.Scene {
     return false
   }
 
+  /** Called once, when the player starts searching. */
+  begin() {
+    this.turnTo(this.level.light.x + 200, SCENE.height / 2, 1900)
+  }
+
   freeze(frozen: boolean) {
     this.frozen = frozen
     this.held.clear()
@@ -149,6 +257,7 @@ export class SearchScene extends Phaser.Scene {
     if (!target) return false
     this.hintReadyAt = this.seconds + HINT_RECHARGE
     if (!this.clear) this.aim(target.x, target.y)
+    this.showOnScreen(target.x, target.y)
     const ring = this.add.circle(target.x, target.y, target.size).setStrokeStyle(6, 0xbfe2ff).setDepth(65).setScale(2.4)
     this.tweens.add({ targets: ring, scale: 0.8, duration: 550, yoyo: true, repeat: 1, onComplete: () => ring.destroy() })
     this.callbacks.onChange()
@@ -162,6 +271,7 @@ export class SearchScene extends Phaser.Scene {
     this.seconds += elapsed
 
     for (const key of this.held) this.nudge(key, 420 * elapsed)
+    this.room?.update(elapsed)
     if (this.clear && !this.calm) this.glow.setAlpha(0.26 + Math.sin(this.seconds * 9) * Math.sin(this.seconds * 2.3) * 0.05)
 
     if (this.seconds >= this.tidyAt) {
@@ -197,10 +307,17 @@ export class SearchScene extends Phaser.Scene {
       Phaser.Math.Clamp(this.crosshair.x + dx, 0, SCENE.width),
       Phaser.Math.Clamp(this.crosshair.y + dy, 0, SCENE.height),
     )
+    if (!this.tweens.isTweening(this.view)) this.showOnScreen(this.crosshair.x, this.crosshair.y)
+  }
+
+  private showOnScreen(x: number, y: number) {
+    const { width, height } = visible(this.view, this.scale, SCENE)
+    if (Math.abs(x - this.view.x) > width * 0.4 || Math.abs(y - this.view.y) > height * 0.4) this.turnTo(x, y)
   }
 
   private aim(x: number, y: number) {
     if (this.frozen) return
+    this.room?.aim(x, y)
     this.darkness.setPosition(x, y)
     this.crosshair.setPosition(x, y)
   }
@@ -238,6 +355,8 @@ export class SearchScene extends Phaser.Scene {
     this.sprites.delete(target.id)
     this.places.delete(target.id)
     this.tweens.killTweensOf(sprite)
+    this.room?.remove(target.id)
+    sprite.setLighting(false)
     sprite.clearTint().setDepth(62)
     this.tweens.chain({
       targets: sprite,
@@ -256,7 +375,7 @@ export class SearchScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(80)
-      .setResolution(this.resolution)
+      .setResolution(this.cameras.main.zoom)
     this.tweens.add({ targets: label, y: label.y - 55, alpha: 0, delay: 350, duration: 650, onComplete: () => label.destroy() })
   }
 
@@ -310,6 +429,10 @@ export class SearchScene extends Phaser.Scene {
     }
     this.clear = clear
     this.glow.setVisible(clear)
+    if (this.room) {
+      this.room.setPower(clear)
+      return this.callbacks.onBlackout(!clear)
+    }
     this.tweens.killTweensOf([this.darkness, this.shade])
     this.shade.setAlpha(0)
     if (!clear && this.level.blackout.kind === 'match') {
