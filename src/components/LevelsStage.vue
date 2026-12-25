@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { faceAt, paintedPerson } from '../art/painted'
 import { sfx } from '../audio/sound'
 import { PEOPLE } from '../data/board'
 import { ENDING_STARS, stars } from '../game/searchRound'
@@ -7,19 +8,18 @@ import { STORIES } from '../levels'
 import type { Character, Level } from '../levels/types'
 import { useCaseStore } from '../stores/case'
 import StarRow from './StarRow.vue'
-import SuspectPortrait from './SuspectPortrait.vue'
 
 const caseStore = useCaseStore()
 const story = STORIES[0]!
 const { levels } = story
 
-interface Shot { tab: string; title: string; under: string; teaser: string; who?: Character; level: Level }
+interface Shot { tab: string; teaser: string; who?: Character; level: Level }
 
 const shots = computed<Shot[]>(() =>
   levels.filter((level) => !level.secret || caseStore.isUnlocked(level)).map((level) => {
     const who = level.interrogation?.suspect
-    const { name, role, teaser, tab } = level.profile
-    return { tab: who ?? tab ?? name, title: who ?? name, under: who ? `${name}, ${role}` : role, teaser, who, level }
+    const { name, teaser, tab } = level.profile
+    return { tab: who ?? tab ?? name, teaser, who, level }
   }),
 )
 
@@ -34,8 +34,8 @@ const earned = computed(() => {
   const limit = shot.value.level.accusation?.finale ? Math.max(1, ...caseStore.endings.map((id) => ENDING_STARS[id])) : 3
   return Math.min(stars(best.value ?? 0), limit)
 })
-/** Somebody who can no longer be accused is only a shadow. */
-const known = (who: Character) => (shot.value.level.accusation?.choices?.includes(who) ?? true) && levels.some((level) => level.interrogation?.suspect === who && caseStore.isUnlocked(level))
+/** Somebody who can no longer be accused, or has not been met yet, is only a shadow. */
+const known = (who: Character, level: Level) => (level.accusation?.choices?.includes(who) ?? true) && levels.some((l) => l.interrogation?.suspect === who && caseStore.isUnlocked(l))
 
 /** The last lie this suspect was caught in. Only shown once they have been questioned. */
 const lie = computed(() => {
@@ -43,29 +43,23 @@ const lie = computed(() => {
   return shot.value.level.interrogation?.rounds.at(-1)?.testimony.filter((line) => line.brokenBy).at(-1)?.text
 })
 
-/**
- * All four stand in one line, and choosing somebody slides the line until they are in the middle.
- * For the accusation the line steps back, so everybody is in view.
- */
-const people = computed(() =>
-  PEOPLE.map((who) => {
-    const index = shots.value.findIndex((s) => s.who === who)
-    const alone = shot.value.who !== undefined
-    const offset = alone ? index - shown.value : PEOPLE.indexOf(who) - 1.5
-    const chosen = alone && offset === 0
-    return {
-      who, index, chosen, offset,
-      mood: chosen && best.value ? ('broken' as const) : ('calm' as const),
-      style: {
-        '--at': offset, '--gap': alone ? 'var(--apart)' : 'var(--together)',
-        '--size': chosen ? 1 : alone ? 0.74 - Math.abs(offset) * 0.06 : 0.62, zIndex: chosen ? 5 : 4 - Math.floor(Math.abs(offset)),
-      },
-      look: !known(who) ? 'silhouette' : chosen ? 'lit' : alone ? 'dim' : 'waiting',
-    }
-  }),
+/** Each suspect waits in their own room, and the camera slides from one room to the next. All four are there for the accusation. */
+const scenes = computed(() =>
+  shots.value.map(({ who, level, tab }) => ({
+    tab,
+    room: level.search.painting.talk,
+    alone: who !== undefined,
+    thumb: who ? paintedPerson(who, 'calm') : level.search.painting.url,
+    hidden: who ? !known(who, level) : !caseStore.isUnlocked(level),
+    people: (who ? [who] : PEOPLE).map((person) => ({
+      who: person,
+      url: paintedPerson(person, who && caseStore.best[level.id] ? 'broken' : 'calm'),
+      shadow: !known(person, level),
+      style: { ...faceAt(person), '--at': who ? 0 : PEOPLE.indexOf(person) - 1.5 },
+      behind: !who && PEOPLE.indexOf(person) % 2 === 1,
+    })),
+  })),
 )
-
-const pictures = levels.map(({ search }) => search.painting.url)
 
 function show(index: number) {
   if (leaving.value || index === shown.value || !shots.value[index]) return
@@ -114,53 +108,28 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="flex h-dvh flex-col overflow-hidden bg-black">
-    <header class="z-20 flex h-17 shrink-0 items-center justify-between gap-3 bg-black pr-18 pl-5 short:h-13 short:pr-16">
-      <h1 class="font-display text-3xl whitespace-nowrap max-sm:text-2xl short:text-2xl">The suspects</h1>
-      <button type="button" class="btn px-4! whitespace-nowrap max-sm:px-3!" @click="caseStore.go('board')">Your board</button>
+  <main class="relative h-dvh touch-pan-y overflow-hidden bg-night" @pointerdown="swipeFrom = $event.clientX" @pointerup="swipeEnd">
+    <div class="pan absolute inset-0 flex" :style="{ transform: `translateX(${shown * -100}%)` }" aria-hidden="true">
+      <div v-for="(scene, i) in scenes" :key="scene.tab" class="scene relative size-full shrink-0 overflow-hidden" :class="[scene.alone ? 'alone' : 'together', i === shown ? 'lit' : 'dim']">
+        <img :src="scene.room" alt="" class="absolute inset-0 size-full object-cover object-[50%_22%]" />
+        <div class="absolute inset-0" :class="scene.hidden ? 'bg-night/60' : 'bg-night/30'" />
+        <div v-for="p in scene.people" :key="p.who" class="figure" :class="{ shadow: p.shadow, behind: p.behind }" :style="p.style"><img :src="p.url" alt="" /></div>
+      </div>
+    </div>
+    <div class="shade absolute inset-0" />
+
+    <header class="absolute inset-x-0 top-0 z-10 flex h-17 items-center justify-between gap-3 pr-18 pl-5 short:h-13 short:pr-16">
+      <h1 class="font-display text-3xl whitespace-nowrap [text-shadow:0_2px_10px_#000] max-sm:text-2xl short:text-2xl">The suspects</h1>
+      <button type="button" class="btn rounded-full! px-4! whitespace-nowrap" @click="caseStore.go('board')">Your board</button>
     </header>
 
-    <section class="relative flex min-h-0 flex-1 touch-pan-y flex-col overflow-hidden" @pointerdown="swipeFrom = $event.clientX" @pointerup="swipeEnd">
-      <div class="stage relative min-h-0 flex-1 overflow-hidden" :class="{ together: !shot.who }">
-      <!-- The rooms are side by side, so the camera pans from one to the next. -->
-      <div class="pan absolute inset-0 flex" :style="{ transform: `translateX(${Math.min(shown, levels.length - 1) * -100}%)` }">
-        <img v-for="picture in pictures" :key="picture" :src="picture" alt="" class="size-full shrink-0 object-cover blur-[3px] brightness-[.38]" />
-      </div>
-      <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,transparent_20%,#000c_85%)]" />
-
-      <!-- The lamp swings hard whenever the line moves. -->
-      <svg :key="`lamp-${shown}`" viewBox="0 0 600 640" preserveAspectRatio="xMidYMin meet" class="absolute top-0 left-1/2 h-full -translate-x-1/2 overflow-visible" aria-hidden="true">
-        <defs>
-          <linearGradient id="cone" x2="0" y2="1"><stop stop-color="#e6eff5" stop-opacity=".66" /><stop offset=".6" stop-color="#b5cfe2" stop-opacity=".2" /><stop offset="1" stop-color="#b5cfe2" stop-opacity="0" /></linearGradient>
-          <radialGradient id="bulb"><stop stop-color="#fff" /><stop offset=".3" stop-color="#e6eff5" stop-opacity=".6" /><stop offset="1" stop-color="#b5cfe2" stop-opacity="0" /></radialGradient>
-        </defs>
-        <g class="origin-top animate-swing">
-          <g v-if="unlocked" class="switch-on"><path d="M262 40h76l230 600H32z" fill="url(#cone)" /><circle cx="300" cy="42" r="58" fill="url(#bulb)" /></g>
-          <path d="M300-60v70" stroke="#0a121c" stroke-width="5" /><path d="M256 42q6-36 44-36t44 36z" fill="#1b2f45" /><path d="M256 42h88" stroke="#e8f1f9" stroke-width="3" />
-        </g>
-      </svg>
-
-      <button
-        v-for="p in people"
-        :key="p.who"
-        type="button"
-        tabindex="-1"
-        class="person absolute left-1/2 cursor-pointer"
-        :class="{ behind: PEOPLE.indexOf(p.who) % 2 === 1 }"
-        :style="p.style"
-        :aria-label="`Show ${p.who}`"
-        @click="show(p.index)"
-      >
-        <SuspectPortrait :who="p.who" :mood="p.mood" board aria-hidden="true" class="h-full" :class="p.look" />
-        <span v-if="p.chosen && best" class="absolute top-[12%] left-[82%] block animate-slam border-4 border-white/85 bg-blood px-4 py-1 font-title text-3xl font-bold whitespace-nowrap text-white [animation-delay:.9s] max-sm:top-[3%] max-sm:right-[2%] max-sm:left-auto max-sm:px-3 max-sm:text-xl short:text-xl">Lied to you</span>
-      </button>
-      </div>
-
-      <!-- Kept apart from the people, so words never cover anybody. -->
-      <div :key="`words-${shown}`" class="relative z-10 flex shrink-0 flex-col items-center gap-2 border-t border-edge bg-black px-5 pt-4 pb-3 text-center short:grid short:grid-cols-[auto_auto] short:justify-center short:gap-x-8 short:gap-y-0 short:py-1.5" aria-live="polite">
-        <h2 :class="shot.who ? 'sr-only' : 'animate-curtain font-display text-5xl leading-tight max-sm:text-4xl short:col-start-1 short:text-2xl'">{{ shot.title }}</h2>
-        <p class="animate-curtain text-lg text-frost [animation-delay:.45s] short:col-start-1 short:text-base short:leading-tight">{{ shot.under }}</p>
-        <p class="max-w-[52ch] animate-curtain text-balance font-title text-2xl leading-snug [animation-delay:.55s] max-sm:text-xl short:col-start-1 short:text-lg short:leading-tight">
+    <div class="absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-4 px-4 pb-3 text-center max-sm:gap-3 short:top-13 short:left-[46%] short:justify-between short:gap-1 short:pb-2">
+      <!-- Always below the face, never over it. -->
+      <div :key="shown" class="flex flex-col items-center gap-2 short:my-auto short:gap-1" aria-live="polite">
+        <span v-if="best && shot.who" class="animate-slam border-2 border-white/85 bg-blood px-3 font-title text-xl font-bold text-white [animation-delay:.8s] short:text-base">Lied to you</span>
+        <h2 class="animate-curtain font-display text-7xl leading-none [text-shadow:0_3px_18px_#000] max-sm:text-5xl short:text-4xl">{{ shot.level.profile.name }}</h2>
+        <p class="animate-curtain text-lg text-frost [animation-delay:.4s] [text-shadow:0_1px_8px_#000] short:text-base">{{ shot.level.profile.role }}</p>
+        <p class="max-w-[46ch] animate-curtain text-balance font-title text-2xl leading-snug [animation-delay:.5s] [text-shadow:0_1px_8px_#000] max-sm:text-xl short:text-lg short:leading-tight">
           <q v-if="lie" class="struck">{{ lie }}</q>
           <template v-else-if="best && shot.level.accusation?.finale">You have found {{ caseStore.endings.length }} of 3 endings.</template>
           <template v-else-if="best">{{ shot.level.ending.question }}</template>
@@ -168,67 +137,80 @@ onBeforeUnmount(() => {
           <template v-else-if="shot.who">Nobody has questioned {{ shot.who }} yet.</template>
           <template v-else>You are not ready to accuse anybody.</template>
         </p>
-        <div class="mt-1 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 short:col-start-2 short:row-span-3 short:row-start-1 short:mt-0 short:flex-col short:gap-y-1">
-          <button v-if="unlocked" type="button" class="btn px-6! text-lg short:text-base" :class="{ 'btn-main': !best }" @click="start(shot.level)">{{ startLabel }}</button>
+        <div class="mt-1 flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
+          <button v-if="unlocked" type="button" class="btn px-6!" :class="{ 'btn-main': !best }" @click="start(shot.level)">{{ startLabel }}</button>
           <button v-else-if="caseStore.nextUp" type="button" class="btn" @click="show(nextIndex)">{{ firstLabel }}</button>
           <span v-if="best" class="flex items-center gap-3"><StarRow :earned="earned" /> Best score {{ best }}</span>
         </div>
       </div>
 
-      <!-- Shutters: open on arrival, slam on the way out. -->
-      <div class="pointer-events-none absolute inset-x-0 top-0 z-20 h-1/2 bg-black" :class="leaving ? 'animate-shut-top' : 'animate-open-top'" />
-      <div class="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1/2 bg-black" :class="leaving ? 'animate-shut-bottom' : 'animate-open-bottom'" />
-    </section>
+      <nav aria-label="Choose a suspect">
+        <ol class="flex justify-center gap-3 max-sm:gap-1.5">
+          <li v-for="(scene, i) in scenes" :key="scene.tab">
+            <button type="button" class="photo group" :aria-current="shown === i" @click="show(i)">
+              <span class="frame"><img :src="scene.thumb" alt="" :class="[scene.alone ? 'face' : 'size-full object-cover', { 'brightness-0': scene.hidden && scene.alone, 'brightness-30': scene.hidden && !scene.alone }]" /></span>
+              {{ scene.tab }}
+            </button>
+          </li>
+        </ol>
+      </nav>
+    </div>
 
-    <nav class="z-30 shrink-0 bg-black" aria-label="Choose a suspect">
-      <ol class="flex justify-center sm:gap-4">
-        <li v-for="(s, i) in shots" :key="s.tab">
-          <button
-            type="button"
-            class="min-h-13 cursor-pointer border-t-2 px-4 font-title text-lg font-bold transition-colors hover:text-frost max-sm:px-1 max-sm:text-[13px] short:min-h-9 short:text-base"
-            :class="shown === i ? 'border-frost text-frost' : 'border-transparent text-paper/85'"
-            :aria-current="shown === i"
-            @click="show(i)"
-          >{{ s.tab }}</button>
-        </li>
-      </ol>
-    </nav>
+    <!-- Shutters: open on arrival, slam on the way out. -->
+    <div class="pointer-events-none absolute inset-x-0 top-0 z-20 h-1/2 bg-black" :class="leaving ? 'animate-shut-top' : 'animate-open-top'" />
+    <div class="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1/2 bg-black" :class="leaving ? 'animate-shut-bottom' : 'animate-open-bottom'" />
   </main>
 </template>
 
 <style scoped>
 @reference '../style.css';
 
-.stage { --apart: 29vw; --together: 21vw; }
-.pan { transition: transform 0.8s cubic-bezier(0.3, 0.9, 0.3, 1); }
-.person {
-  bottom: 0;
-  height: 84%;
-  aspect-ratio: 400 / 460;
-  transform-origin: bottom;
-  transform: translate(calc(-50% + var(--at) * var(--gap)), var(--lift, 0)) scale(var(--size));
-  transition: transform 0.7s cubic-bezier(0.3, 1.2, 0.4, 1);
+.pan { transition: transform 0.9s cubic-bezier(0.5, 0, 0.15, 1); }
+.shade {
+  background: radial-gradient(ellipse at 50% 32%, transparent 30%, #04070db3), linear-gradient(#080c12b3, transparent 16%, transparent 42%, #080c12d9 66%, #080c12 88%);
 }
+
+/* Placed by the face: --x and --y say where it goes, and --tall is the height of the picture. */
+.alone { --tall: min(122dvh, 225vw); --x: 50vw; --y: 27dvh; }
+.together { --tall: min(100dvh, 70vw); --middle: 50vw; --apart: 20vw; --y: 30dvh; }
+.together .figure { --x: calc(var(--middle) + var(--at) * var(--apart)); }
+.figure {
+  position: absolute;
+  top: calc(var(--y) - var(--tall) * var(--down));
+  left: calc(var(--x) - var(--tall) * var(--across) * 2 / 3);
+  height: var(--tall);
+  aspect-ratio: 2 / 3;
+  transform-origin: 50% 100%;
+  animation: breathe 4.8s ease-in-out infinite;
+  img { width: 100%; height: 100%; max-width: none; }
+}
+@keyframes breathe { 50% { transform: scaleY(1.006); } }
+.shadow img { filter: brightness(0) drop-shadow(0 0 3px #b5cfe2b3); }
+
 @media (max-width: 639px) {
-  .stage { --apart: 58vw; --together: 22vw; }
   /* Two rows, as in a group photo, so nobody hides a face. */
-  .together .person:not(.behind) { z-index: 6 !important; }
-  .together .behind { --lift: -27%; }
-  /* Too close together here for everybody to hold up a board. */
-  .together :deep(.name-board) { display: none; }
+  .together { --tall: min(78dvh, 150vw); --apart: 23vw; --y: 40dvh; }
+  .together .behind { --y: 19dvh; }
+  .together .figure:not(.behind) { z-index: 1; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  .stage { --apart: 26vw; --together: 19vw; }
+  .shade { background: linear-gradient(90deg, transparent 22%, #080c12e6 58%), linear-gradient(#080c12b3, transparent 20%, transparent 75%, #080c12b3); }
+  .alone { --tall: 150dvh; --x: 23vw; --y: 38dvh; }
+  .together { --tall: 92dvh; --middle: 24vw; --apart: 12vw; --y: 45dvh; }
 }
 
 /* The light is a hard switch, not a fade. */
-.lit { animation: hold-dark 0.35s step-end; }
-.dim { filter: brightness(0.3); }
-.waiting { filter: brightness(0.7); }
-.silhouette { filter: brightness(0) drop-shadow(0 0 2px #b5cfe2cc); }
-.switch-on { animation: hold-off 0.35s step-end; }
-@keyframes hold-dark { from { filter: brightness(0.12); } }
-@keyframes hold-off { from { visibility: hidden; } }
+.lit { animation: lamp-on 0.45s step-end; }
+.dim { filter: brightness(0.25); }
+@keyframes lamp-on { from { filter: brightness(0.25); } }
+
+.photo {
+  @apply flex min-h-11 cursor-pointer whitespace-nowrap flex-col items-center gap-1 font-title text-base leading-none font-bold text-paper/80 max-sm:text-[13px] short:justify-center short:px-1.5;
+  .frame { @apply block size-16 overflow-hidden rounded-[3px] border border-edge bg-[radial-gradient(#4e6070,#1b242c)] max-sm:size-13 short:hidden; transition: border-color 0.15s, box-shadow 0.15s; }
+  .face { width: 250%; max-width: none; transform: translate(-29%, -2%); }
+  &:hover { @apply text-paper; .frame { @apply border-frost; } }
+  &[aria-current='true'] { @apply text-frost underline decoration-1 underline-offset-4; .frame { @apply border-frost; box-shadow: 0 0 18px #b5cfe266; } }
+}
 
 /* A red line drawn through the lie, across however many lines it wraps to. */
 .struck {

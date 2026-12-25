@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { MOODS, paintedPerson } from '../art/painted'
+import { faceAt, MOODS, paintedPerson } from '../art/painted'
 import type { Character, Mood } from '../levels/types'
 
 const props = defineProps<{
@@ -15,10 +15,6 @@ const props = defineProps<{
   /** Who is in the light. Nobody, when the lamp is off. */
   speaking?: Character
 }>()
-
-/** Where each face is in its picture, across and down, so it can be put in the middle. */
-const FACE: Record<Character, [number, number]> = { Joshua: [0.47, 0.16], Abigail: [0.52, 0.16], Emmanuel: [0.47, 0.16], Elizabeth: [0.54, 0.2] }
-const faceAt = (who: Character) => ({ '--across': FACE[who][0], '--down': FACE[who][1] })
 
 // Every pose stays on the page, so a change of mood is instant instead of waiting for a picture.
 const poses = MOODS.map((mood) => ({ mood, url: paintedPerson(props.suspect, mood)! }))

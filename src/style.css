@@ -32,15 +32,12 @@
   @keyframes flash { from { opacity: 0.3; } to { opacity: 0; } }
 
   /* The suspects page */
-  --animate-swing: swing 2.6s ease-out, sway 6s 2.6s ease-in-out infinite;
   --animate-curtain: curtain 0.45s 0.3s cubic-bezier(0.2, 0.9, 0.2, 1) both;
   --animate-open-top: shut-top 0.6s 0.1s cubic-bezier(0.7, 0, 0.3, 1) reverse both;
   --animate-open-bottom: shut-bottom 0.6s 0.1s cubic-bezier(0.7, 0, 0.3, 1) reverse both;
   --animate-shut-top: shut-top-now 0.28s ease-in both;
   --animate-shut-bottom: shut-bottom-now 0.28s ease-in both;
 
-  @keyframes swing { from { transform: rotate(15deg); } 25% { transform: rotate(-10deg); } 50% { transform: rotate(6deg); } 75% { transform: rotate(-3deg); } to { transform: rotate(0deg); } }
-  @keyframes sway { 25% { transform: rotate(2.5deg); } 75% { transform: rotate(-2.5deg); } }
   @keyframes curtain { from { clip-path: inset(-10% 50%); } to { clip-path: inset(-10% -5%); } }
   @keyframes shut-top { from { transform: translateY(-100%); } }
   @keyframes shut-bottom { from { transform: translateY(100%); } }

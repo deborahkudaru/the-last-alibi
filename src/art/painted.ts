@@ -10,6 +10,9 @@ const OBJECTS = names(import.meta.glob<string>('../assets/objects/*.webp', { eag
 
 export const paintedPerson = (who: Character, mood: Mood) => PEOPLE[`${who.toLowerCase()}-${mood}`]
 export const MOODS: Mood[] = ['calm', 'nervous', 'angry', 'shocked', 'broken']
+/** Where each face is in its picture, across and down, so it can be put anywhere on the screen. */
+const FACE: Record<Character, [number, number]> = { Joshua: [0.47, 0.16], Abigail: [0.52, 0.16], Emmanuel: [0.47, 0.16], Elizabeth: [0.54, 0.2] }
+export const faceAt = (who: Character) => ({ '--across': FACE[who][0], '--down': FACE[who][1] })
 export const paintedRoom = (id: string) => ROOMS[id]
 export function objectUrl(id: string): string {
   const url = OBJECTS[id]
