@@ -32,7 +32,7 @@ watch(() => props.ready, (ready) => ready && sfx.creak())
         <i class="light" /><i class="spill" />
       </template>
     </div>
-    <LoadingBar v-if="!ready" :progress="progress" class="late absolute inset-x-0 bottom-4 px-5 short:inset-x-auto short:right-6 short:bottom-auto short:w-[30%] short:px-0 lg:inset-x-auto lg:right-[9%] lg:bottom-auto lg:w-[22%] lg:px-0" />
+    <LoadingBar v-if="!ready" :progress="progress" class="late absolute inset-x-0 bottom-[6dvh] px-5 short:inset-x-auto short:right-6 short:bottom-auto short:w-[30%] short:px-0 lg:inset-x-auto lg:right-[9%] lg:bottom-auto lg:w-[22%] lg:px-0" />
   </div>
 </template>
 
@@ -47,6 +47,12 @@ watch(() => props.ready, (ready) => ready && sfx.creak())
   aspect-ratio: 300 / 560;
   perspective: 1400px;
   box-shadow: 0 0 0 14px #1a0f0b, 0 0 0 17px #54382a, 0 0 0 200vmax #0d1116;
+}
+
+/* Room underneath for the loading bar. */
+@media (orientation: portrait) {
+  .doorway { height: min(60%, 36rem); margin-bottom: 22dvh; }
+  .doorway .spill { height: 9%; }
 }
 
 /* The handle tries a few times, as if somebody is letting themselves in. */
