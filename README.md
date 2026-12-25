@@ -4,7 +4,7 @@ A 2D mystery game for the browser, set in Jos, Nigeria, on a cold harmattan nigh
 
 **[Play the game](https://the-last-alibi-u6af.onrender.com/)**
 
-![The title screen](docs/screenshots/title.png)
+![The title screen](docs/screenshots/title.jpg)
 
 > **Spoilers:** the story lives in the source code. Play before you read `src/levels` or `src/data`.
 
@@ -18,7 +18,7 @@ A 2D mystery game for the browser, set in Jos, Nigeria, on a cold harmattan nigh
 
 | Searching the study | The suspects |
 | --- | --- |
-| ![Searching the study by lamplight](docs/screenshots/search.png) | ![A suspect under the lamp, holding a name board](docs/screenshots/suspects.png) |
+| ![Searching the study by lamplight](docs/screenshots/search.jpg) | ![One suspect in focus, with the others blurred on either side](docs/screenshots/suspects.jpg) |
 
 It is made for phones and desktops, can be played with a keyboard, respects reduced-motion settings, and saves progress in the browser.
 
@@ -42,7 +42,8 @@ npm run dev
 
 Vue 3, TypeScript, Pinia, Tailwind CSS and Vite, with Phaser for the search scenes. There is no backend.
 
-- All the art is SVG drawn in code, and all the sound is synthesised with the Web Audio API. The game itself uses no image or audio files.
+- The people, rooms and objects were painted with an AI image generator. The lights going out, the dust and the movement are done in code.
+- All the sound is synthesised with the Web Audio API, so there are no audio files.
 - Each chapter is one data file in `src/levels`, so a new chapter is mostly writing, not new code.
 - Phaser is loaded only when a search starts, which keeps the first load small.
 - The tests check the story as well as the code, for example that every lie can be broken with evidence the player already holds.
@@ -51,9 +52,14 @@ Vue 3, TypeScript, Pinia, Tailwind CSS and Vite, with Phaser for the search scen
 src/
   levels/      The chapters: rooms, clues, statements and endings
   data/        Evidence and the case board's connections
-  art/         The rooms and objects, drawn as SVG
+  art/         Finds each painting by name
+  assets/      The paintings
   game/        The search scene and its scoring
   components/  Every other screen
   stores/      Progress, scores and saving
   audio/       Sound effects
 ```
+
+## Credits
+
+Fonts: IM Fell Double Pica SC, Alegreya and Alegreya Sans, all under the SIL Open Font License.
