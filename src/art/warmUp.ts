@@ -38,12 +38,13 @@ const CLOSE_UPS = { dust: ['shelf'], footprints: ['floor'], torn: ['table'], com
 const houses = (...more: string[]) => ['house', 'house-dark', ...more].map((id) => paintedRoom(id)!)
 
 /** What a page cannot open without. A search has its own door to wait behind. */
-export function pagePictures(stage: Stage, level: Level, levels: Level[], pinned: string[]): string[] {
+export function pagePictures(stage: Stage, level: Level, pinned: string[]): string[] {
   const { search, intro, closeUp, interrogation } = level
   const people = (mood: Mood) => PEOPLE.map((who) => paintedPerson(who, mood)!)
   switch (stage) {
     case 'title': return [paintedRoom('house')!]
-    case 'levels': return [...levels.map((l) => l.search.painting.talk), ...people('calm')]
+    // The one who comes up first. The others stand out of focus and may follow.
+    case 'levels': return [search.painting.talk, ...(interrogation ? [paintedPerson(interrogation.suspect, 'calm')!] : people('calm'))]
     case 'intro': return intro.backdrop === 'room' ? [search.painting.url] : houses()
     case 'closeUp': return ['paper', ...CLOSE_UPS[closeUp.kind].map((id) => `closeup-${id}`)].map((id) => paintedRoom(id)!)
     case 'interrogation': return interrogation ? talkPictures(search, [interrogation.suspect]) : []
@@ -55,16 +56,28 @@ export function pagePictures(stage: Stage, level: Level, levels: Level[], pinned
   }
 }
 
+/** Fetching ahead goes a few pictures at a time and stops when the player moves on, so it never holds up the page they want. */
+let trip = 0
+export const stopWarming = () => ++trip
+async function warm(urls: string[], mine: number) {
+  const queue = [...urls]
+  const lane = async () => {
+    while (mine === trip && queue.length) await loadImage(queue.shift()!).catch(() => {})
+  }
+  await Promise.all([lane(), lane(), lane()])
+}
+
 /** Fetches the room for a chapter while the player is still reading. */
 export async function warmRoom({ intro, search }: Level) {
-  if (intro.backdrop !== 'room') await loadAll(houses())
-  await Promise.allSettled([loadAll(roomPictures(search)), import('../game/createSearch')])
+  const mine = stopWarming()
+  await warm([...(intro.backdrop === 'room' ? [] : houses()), ...roomPictures(search)], mine)
+  if (mine === trip) await import('../game/createSearch').catch(() => {})
 }
 
 /** Fetches the hands-on puzzle and then the questioning while the player is still searching. */
 export async function warmTalk(level: Level) {
+  const mine = stopWarming()
   const { interrogation, accusation, search } = level
   await loadAll(roomPictures(search))
-  await loadAll(pagePictures('closeUp', level, [], []))
-  await loadAll(talkPictures(search, interrogation ? [interrogation.suspect] : (accusation?.choices ?? PEOPLE)))
+  await warm([...pagePictures('closeUp', level, []), ...talkPictures(search, interrogation ? [interrogation.suspect] : (accusation?.choices ?? PEOPLE))], mine)
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { allHere, pagePictures, warmRoom, warmTalk } from './art/warmUp'
+import { allHere, pagePictures, stopWarming, warmRoom, warmTalk } from './art/warmUp'
 import AccusationStage from './components/AccusationStage.vue'
 import BoardStage from './components/BoardStage.vue'
 import CloseUpStage from './components/CloseUpStage.vue'
@@ -29,8 +29,10 @@ const askToTurn = computed(() => mustTurn.value && caseStore.stage !== 'title')
 const waitingFor = ref<string[]>([])
 watch(() => [caseStore.stage, caseStore.level.id], () => {
   const pinned = caseStore.boardCards.filter((id) => !(PEOPLE as string[]).includes(id))
-  const needed = pagePictures(caseStore.stage, caseStore.level, LEVELS, pinned)
+  const level = caseStore.stage === 'levels' ? (caseStore.nextUp ?? LEVELS.at(-1)!) : caseStore.level
+  const needed = pagePictures(caseStore.stage, level, pinned)
   waitingFor.value = allHere(needed) ? [] : needed
+  stopWarming()
 }, { immediate: true })
 
 // Slow connections need a head start, so the next pictures come down while the player reads or searches.
