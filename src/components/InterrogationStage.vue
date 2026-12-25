@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
-import { ANY_ROOM, isPainted, paintedPerson } from '../art/painted'
+import { ANY_ROOM } from '../art/painted'
 import { sfx } from '../audio/sound'
 import type { EvidenceId } from '../data/evidence'
 import type { Bluff, Character, Line, Mood } from '../levels/types'
@@ -9,13 +9,12 @@ import { useCaseStore } from '../stores/case'
 import EvidenceArt from './EvidenceArt.vue'
 import GameDialog from './GameDialog.vue'
 import PaintedShot from './PaintedShot.vue'
-import SuspectPortrait from './SuspectPortrait.vue'
 import { useTypewriter } from './useTypewriter'
 
 const TRUST = 3
 const caseStore = useCaseStore()
 const script = caseStore.level.interrogation!
-const backdrop = isPainted(script.suspect) ? (caseStore.level.search.painting?.talk ?? ANY_ROOM) : undefined
+const backdrop = caseStore.level.search.painting?.talk ?? ANY_ROOM
 
 const briefed = ref(false)
 const phase = ref<'opening' | 'testimony' | 'breakdown'>('opening')
@@ -60,19 +59,9 @@ const face = computed<{ who: Character; mood: Mood }>(() => {
 
 const { shown, done, finish } = useTypewriter(() => (briefed.value ? line.value.text : ''), () => sfx.letter(line.value.who))
 
-/** How close the suspect is to breaking. It drives the face and the camera. */
-const stress = computed(() => {
-  if (face.value.who !== script.suspect) return 0
-  if (slam.value) return 1
-  if (shutDown.value) return 0.7
-  if (phase.value === 'breakdown') return 0.6 + (0.4 * (position.value + 1)) / lines.value.length
-  if (phase.value === 'opening') return 0.05
-  return 0.15 + (roundIndex.value / script.rounds.length) * 0.4 + (TRUST - trust.value) * 0.12
-})
-
 /** Cuts like a film: wide to begin, closer for an answer that matters, and both of them when somebody else speaks. */
 const shot = computed(() => {
-  if (face.value.who !== script.suspect && paintedPerson(face.value.who, face.value.mood)) return 'two'
+  if (face.value.who !== script.suspect) return 'two'
   if (phase.value === 'opening' && line.value.who !== 'You') return 'wide'
   if (slam.value) return 'close'
   if (reply.value && reply.value.who !== 'You' && line.value.mood !== 'angry') return 'close'
@@ -179,34 +168,13 @@ onBeforeUnmount(() => clearTimeout(slamTimer))
 </script>
 
 <template>
-  <main class="relative h-dvh overflow-hidden bg-[radial-gradient(ellipse_at_70%_25%,#41698f_0%,#1d3550_35%,#070d16_78%)]">
+  <main class="relative h-dvh overflow-hidden">
     <h1 class="sr-only">Question {{ caseStore.level.profile.name }}</h1>
-    <div v-if="backdrop" ref="camera" class="absolute -inset-3">
+    <div ref="camera" class="absolute -inset-3">
       <PaintedShot :room="backdrop" :suspect="script.suspect" :mood="suspectMood" :shot="shot" :other="face.who" :other-mood="face.mood" :speaking="face.who" />
     </div>
-    <template v-else>
-    <!-- Living room, out of focus -->
-    <svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 size-full blur-md transition-transform duration-[1800ms] ease-out" :style="{ transform: `scale(${1.04 + stress * 0.08})` }" aria-hidden="true">
-      <path d="M760 60h330v330H760z" fill="#7697c9" /><path d="M815 60v330M870 60v330M925 60v330M980 60v330M1035 60v330M760 225h330" stroke="#1e2536" stroke-width="9" /><path d="M690 40h90l-30 400h-60zM1070 40h90v400h-60z" fill="#2f364e" />
-      <path d="M80 120h180v120H80zM300 90h110v150H300z" fill="#485f81" /><path d="M0 520q300-90 640-60t640-10v270H0z" fill="#293c55" /><path d="M120 330q10-60 60-60t60 60z" fill="#99ccff" /><path d="M176 330h8v160h-8z" fill="#536e93" />
-    </svg>
-    <!-- One hanging lamp, never quite still -->
-    <svg viewBox="0 0 800 720" class="absolute top-0 left-1/2 h-full max-w-none origin-top -translate-x-1/2 animate-lamp" aria-hidden="true">
-      <defs><linearGradient id="cone" x2="0" y2="1"><stop stop-color="#cfe8ff" stop-opacity=".5" /><stop offset="1" stop-color="#cfe8ff" stop-opacity="0" /></linearGradient></defs>
-      <path d="M352 62h96l250 658H102z" fill="url(#cone)" /><path d="M400 0v34" stroke="#0a121d" stroke-width="5" /><path d="M376 34h48l30 30H346z" fill="#0e1826" /><path d="M350 64h100" stroke="#e9f5ff" stroke-width="6" stroke-linecap="round" />
-    </svg>
-    <div class="absolute inset-0 bg-linear-to-t from-night via-night/10" />
 
-    <!-- The camera moves in as the suspect starts to break. -->
-    <div ref="camera" class="absolute inset-0">
-      <div class="absolute inset-0 origin-[50%_38%] transition-transform duration-[1800ms] ease-out" :style="{ transform: `scale(${1 + stress * 0.3})` }">
-        <SuspectPortrait :key="face.who" alive :who="face.who" :mood="face.mood" :stress="stress" :speech="line.who === 'You' ? '' : shown" class="absolute bottom-[24%] left-1/2 h-[72%] max-w-full -translate-x-1/2 max-sm:bottom-[29%] max-sm:h-[55%] short:-top-[6%] short:bottom-auto short:h-[80%]" />
-      </div>
-    </div>
-    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_38%,transparent_30%,#04070d_85%)] transition-opacity duration-[1800ms]" :style="{ opacity: 0.35 + stress * 0.55 }" />
-    </template>
-
-    <div class="absolute top-4 left-4 short:top-2" role="img" :aria-label="`Trust: ${trust} of ${TRUST}`">
+    <div class="absolute top-3 left-3 bg-night/75 px-2.5 pt-0.5 pb-2 short:top-1.5" role="img" :aria-label="`Trust: ${trust} of ${TRUST}`">
       <p class="font-title text-lg">Trust</p>
       <div class="mt-1 flex gap-1.5"><i v-for="n in TRUST" :key="n" class="h-3 w-10 border-2 border-frost transition-colors" :class="n <= trust ? 'bg-frost' : 'bg-night'" /></div>
     </div>
@@ -224,7 +192,7 @@ onBeforeUnmount(() => clearTimeout(slamTimer))
       </button>
       <div class="mt-3 flex min-h-11 flex-wrap items-center justify-center gap-3 short:mt-2">
         <!-- What you can say, in your own words. It waits until they have finished talking. -->
-        <div v-if="inTestimony && statement?.approach" class="grid w-full gap-2 sm:grid-cols-3 short:grid-cols-4" :class="{ invisible: !done }">
+        <div v-if="inTestimony" class="grid w-full gap-2 sm:grid-cols-3 short:grid-cols-4" :class="{ invisible: !done }">
           <button
             v-for="option in options"
             :key="option.label"
@@ -235,10 +203,6 @@ onBeforeUnmount(() => clearTimeout(slamTimer))
           ><b>{{ option.label }}</b> "{{ option.say }}"</button>
           <button type="button" class="btn btn-main sm:col-span-3 short:col-span-1 short:px-2!" @click="choosing = true">That is a lie. Show evidence</button>
         </div>
-        <template v-else-if="inTestimony">
-          <button type="button" class="btn" @click="press">Push for more</button>
-          <button type="button" class="btn btn-main" @click="choosing = true">That is a lie. Show evidence</button>
-        </template>
         <!-- Under the words, so it never covers a face. -->
         <p v-else-if="effect" class="animate-pop border-l-4 border-frost bg-night/92 px-4 py-2 font-title text-lg max-sm:text-base" role="status">{{ effect }}</p>
         <button v-else-if="shutDown" type="button" class="btn btn-main" @click="calmDown">Calm things down and start again</button>
@@ -252,8 +216,7 @@ onBeforeUnmount(() => clearTimeout(slamTimer))
         <li>Stop on the lie and choose "That is a lie. Show evidence".</li>
         <li>Pick the evidence that proves it.</li>
       </ol>
-      <p v-if="round.testimony.some((s) => s.approach)" class="mt-3">You also choose how to speak. Kind words win trust. Pushing gets you more detail. A bluff can shake a liar, or cost you trust. If you lose all of it, the talking stops.</p>
-      <p v-else class="mt-3">Not sure? Push for more on a statement, or read your notebook again. Three wrong tries and the talking stops.</p>
+      <p class="mt-3">You also choose how to speak. Kind words win trust. Pushing gets you more detail. A bluff can shake a liar, or cost you trust. If you lose all of it, the talking stops.</p>
     </GameDialog>
 
     <GameDialog v-if="choosing" title="What proves this is a lie?" close-label="Go back" @close="choosing = false">

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
-import { ANY_ROOM, isPainted } from '../art/painted'
+import { ANY_ROOM } from '../art/painted'
 import { sfx } from '../audio/sound'
 import { PEOPLE } from '../data/board'
 import { type EvidenceId, isEvidenceId } from '../data/evidence'
@@ -190,10 +190,9 @@ const groups = computed(() =>
     <template v-else>
       <h1 class="sr-only">The accusation</h1>
       <div ref="camera" class="absolute -inset-3">
-        <PaintedShot v-if="isPainted(face.who)" :key="`painted-${face.who}`" :room="caseStore.level.search.painting?.talk ?? ANY_ROOM" :suspect="face.who" :mood="face.mood" :shot="shot" :speaking="face.who" />
-        <SuspectPortrait v-else :key="face.who" alive :who="face.who" :mood="face.mood" :stress="0.4" :speech="line?.who === 'You' ? '' : shown" class="absolute bottom-[24%] left-1/2 h-[72%] max-w-full -translate-x-1/2 max-sm:bottom-[29%] max-sm:h-[55%] short:-top-[6%] short:bottom-auto short:h-[80%]" />
+        <PaintedShot :key="face.who" :room="caseStore.level.search.painting?.talk ?? ANY_ROOM" :suspect="face.who" :mood="face.mood" :shot="shot" :speaking="face.who" />
       </div>
-      <div class="absolute top-4 left-4 short:top-2" role="img" :aria-label="`${proven} of ${script.questions.length} things proven`">
+      <div class="absolute top-3 left-3 bg-night/75 px-2.5 pt-0.5 pb-2 short:top-1.5" role="img" :aria-label="`${proven} of ${script.questions.length} things proven`">
         <p class="font-title text-lg">Proven</p>
         <div class="mt-1 flex gap-1.5"><i v-for="(_, i) in script.questions" :key="i" class="h-3 w-8 border-2 border-frost max-sm:w-5" :class="answers[i] ? 'bg-frost' : answers[i] === false ? 'bg-blood' : 'bg-night'" /></div>
       </div>

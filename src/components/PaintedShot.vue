@@ -16,9 +16,9 @@ const props = defineProps<{
   speaking: Character
 }>()
 
-/** How far across their picture each face is, so it can be put in the middle. */
-const FACE: Partial<Record<Character, number>> = { Joshua: 0.47, Abigail: 0.52, Emmanuel: 0.47 }
-const faceAt = (who: Character) => ({ '--face': FACE[who] ?? 0.5 })
+/** Where each face is in its picture, across and down, so it can be put in the middle. */
+const FACE: Record<Character, [number, number]> = { Joshua: [0.47, 0.16], Abigail: [0.52, 0.16], Emmanuel: [0.47, 0.16], Elizabeth: [0.54, 0.2] }
+const faceAt = (who: Character) => ({ '--across': FACE[who][0], '--down': FACE[who][1] })
 
 // Every pose stays on the page, so a change of mood is instant instead of waiting for a picture.
 const poses = MOODS.map((mood) => ({ mood, url: paintedPerson(props.suspect, mood)! }))
@@ -54,8 +54,8 @@ const guest = computed(() => (props.shot === 'two' && props.other ? { who: props
 
 .figure {
   position: absolute;
-  top: calc(var(--y) - var(--tall) * 0.16);
-  left: calc(var(--x, 50vw) - var(--tall) * var(--face) * 2 / 3);
+  top: calc(var(--y) - var(--tall) * var(--down));
+  left: calc(var(--x, 50vw) - var(--tall) * var(--across) * 2 / 3);
   height: var(--tall);
   aspect-ratio: 2 / 3;
   transform-origin: 50% 100%;

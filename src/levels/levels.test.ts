@@ -65,7 +65,7 @@ describe.each(LEVELS)('level: $title', (level) => {
     }
   })
 
-  it.runIf(level.interrogation && level.search.painting)('has a picture of the suspect in every mood', () => {
+  it.runIf(level.interrogation)('has a picture of the suspect in every mood', () => {
     const { suspect } = level.interrogation!
     const moods = ['calm', 'nervous', 'angry', 'shocked', 'broken'] as const
     expect(new Set(moods.map((mood) => paintedPerson(suspect, mood))).size).toBe(moods.length)

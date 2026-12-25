@@ -64,18 +64,33 @@ export const LIVING_ROOM: Level = {
             who: 'Abigail',
             text: 'I have worked for Oga Victor for two years. I keep his diary and I answer his letters.',
             mood: 'calm',
+            approach: {
+              comfort: { say: 'He was lucky to have you.', reply: { who: 'Abigail', text: 'That is kind. Nobody here ever says that.', mood: 'calm' } },
+              press: 'Only his letters?',
+              bluff: { say: 'Victor was going to sack you.', reply: { who: 'Abigail', text: 'Was he? He asked me to plan his whole evening. But if it helps you to think so.', mood: 'calm' } },
+            },
             press: { who: 'Abigail', text: 'And his keys, and his temper. It is a full-time job.', mood: 'calm' },
           },
           {
             who: 'Abigail',
             text: 'When the light went, I took a candle and checked the house.',
             mood: 'calm',
+            approach: {
+              comfort: { say: 'Alone, in the dark?', reply: { who: 'Abigail', text: 'I am used to the dark. When I was small, we did not have light.', mood: 'calm' } },
+              press: 'Which rooms?',
+              bluff: { say: 'Emmanuel heard you outside the study.', reply: { who: 'Abigail', text: 'Then he was near the study too. Did he tell you that?', mood: 'calm' } },
+            },
             press: { who: 'Abigail', text: 'The corridor, the living room. I did not want to disturb Oga in his study.', mood: 'calm' },
           },
           {
             who: 'Abigail',
             text: 'I first went into the study at ten past nine, to call him for the announcement.',
             mood: 'broken',
+            approach: {
+              comfort: { say: 'I am sorry you had to see that.', reply: { who: 'Abigail', text: 'Somebody had to. Better me than Joshua.', mood: 'broken' } },
+              press: 'Tell me how you found him.',
+              bluff: { say: 'You were in there before that.', reply: { who: 'Abigail', text: 'If I had found him before, why would I wait? Please. Think about it.', mood: 'calm' } },
+            },
             press: { who: 'Abigail', text: 'I knocked twice. He did not answer, so I opened the door. I will never forget it.', mood: 'broken' },
           },
           {
@@ -83,12 +98,22 @@ export const LIVING_ROOM: Level = {
             text: 'Somebody sent Joshua a cruel letter. I have no idea where it came from.',
             mood: 'calm',
             brokenBy: ['printer-match'],
+            approach: {
+              comfort: { say: 'It must have hurt him.', reply: { who: 'Abigail', text: 'It did. He came through that door like a storm.', mood: 'calm' } },
+              press: 'No idea at all?',
+              bluff: { say: 'Somebody saw you with that letter.', works: true, reply: { who: 'Abigail', text: 'With the letter? I... I carry all the letters. That is my job.', mood: 'nervous' } },
+            },
             press: { who: 'Abigail', text: 'It could be anybody. People in this town like to talk.', mood: 'nervous' },
           },
           {
             who: 'Abigail',
             text: 'I want this solved as much as you do.',
             mood: 'calm',
+            approach: {
+              comfort: { say: 'You have been a great help.', reply: { who: 'Abigail', text: 'I hope so. You are the only one here who is really looking.', mood: 'calm' } },
+              press: 'What if I cannot solve it?',
+              bluff: { say: 'I think you know who did it.', reply: { who: 'Abigail', text: 'I think you do too. You only need to prove it.', mood: 'calm' } },
+            },
             press: { who: 'Abigail', text: 'The tablets, the tea, the money. You find everything. You are very good at this.', mood: 'calm' },
           },
         ],
@@ -99,6 +124,8 @@ export const LIVING_ROOM: Level = {
           { who: 'Abigail', text: 'He wanted Joshua to know the truth about his parents, but he could not say it to his face.', mood: 'broken' },
           { who: 'You', text: 'So why hide it from me?' },
           { who: 'Abigail', text: 'Because that letter brought the boy here angry. If I had refused, maybe Oga would still be alive.', mood: 'nervous' },
+          { who: 'Abigail', text: 'You have been patient with me all night. I will not forget it.', mood: 'calm', when: 'trusting' },
+          { who: 'Abigail', text: 'You speak to me as if I were one of them. It is all right. I am used to it.', mood: 'calm', when: 'hurt' },
           // The key register shows this is not the only key. Never reword without checking docs/case-bible.md.
           { who: 'Abigail', text: 'Let me help you properly. This is the key to the storage room. He kept his old papers there. It is the only one.', mood: 'calm' },
         ],

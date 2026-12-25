@@ -147,6 +147,7 @@ onBeforeUnmount(() => {
         type="button"
         tabindex="-1"
         class="person absolute left-1/2 cursor-pointer"
+        :class="{ behind: PEOPLE.indexOf(p.who) % 2 === 1 }"
         :style="p.style"
         :aria-label="`Show ${p.who}`"
         @click="show(p.index)"
@@ -206,11 +207,14 @@ onBeforeUnmount(() => {
   height: 84%;
   aspect-ratio: 400 / 460;
   transform-origin: bottom;
-  transform: translateX(calc(-50% + var(--at) * var(--gap))) scale(var(--size));
+  transform: translate(calc(-50% + var(--at) * var(--gap)), var(--lift, 0)) scale(var(--size));
   transition: transform 0.7s cubic-bezier(0.3, 1.2, 0.4, 1);
 }
 @media (max-width: 639px) {
-  .stage { --apart: 58vw; --together: 23vw; }
+  .stage { --apart: 58vw; --together: 22vw; }
+  /* Two rows, as in a group photo, so nobody hides a face. */
+  .together .person:not(.behind) { z-index: 6 !important; }
+  .together .behind { --lift: -27%; }
   /* Too close together here for everybody to hold up a board. */
   .together :deep(.name-board) { display: none; }
 }

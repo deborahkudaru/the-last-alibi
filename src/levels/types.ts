@@ -66,10 +66,10 @@ export interface Bluff extends Approach {
 }
 
 export interface Statement extends Line {
-  /** What they add when the player pushes them on it. */
+  /** What they add when the player presses them on it. */
   press: Line
-  /** With these, the player chooses how to treat the suspect instead of only pushing. */
-  approach?: { comfort: Approach; press: string; bluff: Bluff }
+  /** The player chooses how to treat the suspect. */
+  approach: { comfort: Approach; press: string; bluff: Bluff }
   /** Evidence that proves this statement false. Any one of them is enough. */
   brokenBy?: EvidenceId[]
 }
