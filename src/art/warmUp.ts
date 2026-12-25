@@ -6,6 +6,8 @@ const pictures = new Map<string, Promise<HTMLImageElement>>()
 
 async function fetchImage(url: string) {
   const image = new Image()
+  // Browsers hold ordinary pictures back. Without this a room takes about five times as long.
+  image.fetchPriority = 'high'
   image.src = url
   await image.decode()
   return image

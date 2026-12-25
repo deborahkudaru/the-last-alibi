@@ -131,12 +131,12 @@ onBeforeUnmount(() => {
   <main class="relative h-dvh touch-pan-y overflow-hidden bg-night" @pointerdown="swipeFrom = $event.clientX" @pointerup="swipeEnd">
     <div class="pan absolute inset-0 flex" :style="{ transform: `translateX(${shown * -100}%)` }" aria-hidden="true">
       <div v-for="(scene, i) in scenes" :key="scene.tab" class="scene relative size-full shrink-0 overflow-hidden" :class="i === shown ? 'lit' : 'dim'">
-        <img :src="scene.room" alt="" class="absolute inset-0 size-full object-cover object-[50%_22%]" />
+        <img fetchpriority="high" :src="scene.room" alt="" class="absolute inset-0 size-full object-cover object-[50%_22%]" />
         <div class="absolute inset-0" :class="scene.hidden ? 'bg-night/60' : 'bg-night/30'" />
       </div>
     </div>
     <div class="absolute inset-0 isolate" :class="shot.who ? 'alone' : 'together'" aria-hidden="true" @click="tapped">
-      <div v-for="p in people" :key="p.who" class="figure" :class="p.looks" :style="p.style"><img :src="p.url" alt="" /></div>
+      <div v-for="p in people" :key="p.who" class="figure" :class="p.looks" :style="p.style"><img fetchpriority="high" :src="p.url" alt="" /></div>
     </div>
     <div class="shade pointer-events-none absolute inset-0" />
 

@@ -25,14 +25,14 @@ const guest = computed(() => (props.shot === 'two' && props.other ? { who: props
   <div class="absolute inset-0 overflow-hidden" :class="shot">
     <!-- The keys restart the slow push-in on every cut. -->
     <div :key="shot" class="push absolute inset-0">
-      <img :src="room" alt="" class="room absolute inset-0 size-full object-cover object-[50%_22%]" />
+      <img fetchpriority="high" :src="room" alt="" class="room absolute inset-0 size-full object-cover object-[50%_22%]" />
       <div class="absolute inset-0 bg-night/25" />
       <div v-if="guest" class="figure guest" :style="faceAt(guest.who)" :class="{ unlit: speaking !== guest.who }">
-        <img :src="guest.url" :alt="`${guest.who}, looking ${otherMood ?? 'calm'}`" />
+        <img fetchpriority="high" :src="guest.url" :alt="`${guest.who}, looking ${otherMood ?? 'calm'}`" />
       </div>
       <div class="figure" :style="faceAt(suspect)" :class="{ unlit: speaking !== suspect }">
         <div :key="mood" class="pose">
-          <img v-for="pose in poses" :key="pose.mood" :src="pose.url" :alt="`${suspect}, looking ${mood}`" :class="{ invisible: pose.mood !== mood }" />
+          <img v-for="pose in poses" :key="pose.mood" fetchpriority="high" :src="pose.url" :alt="`${suspect}, looking ${mood}`" :class="{ invisible: pose.mood !== mood }" />
         </div>
       </div>
     </div>

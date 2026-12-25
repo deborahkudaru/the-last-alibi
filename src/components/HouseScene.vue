@@ -14,7 +14,7 @@ const pictures = computed(() => [...new Set([now.value, ...(props.waiting ?? [])
 
 <template>
   <div class="absolute inset-0 overflow-hidden bg-night" aria-hidden="true">
-    <img v-for="id in pictures" :key="id" :src="paintedRoom(id)" alt="" class="house absolute inset-0 size-full object-cover max-sm:object-[40%_50%]" :class="{ invisible: id !== now }" />
+    <img v-for="id in pictures" :key="id" fetchpriority="high" :src="paintedRoom(id)" alt="" class="house absolute inset-0 size-full object-cover max-sm:object-[40%_50%]" :class="{ invisible: id !== now }" />
     <div class="haze animate-drift" />
     <div class="haze animate-drift [animation-direction:alternate-reverse] [animation-duration:26s]" />
   </div>

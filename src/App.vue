@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { warmRoom, warmTalk } from './art/warmUp'
 import AccusationStage from './components/AccusationStage.vue'
 import BoardStage from './components/BoardStage.vue'
@@ -20,9 +20,10 @@ const caseStore = useCaseStore()
 const panel = ref<'notebook' | 'settings' | 'help' | null>(null)
 
 // Slow connections need a head start, so the next pictures come down while the player reads or searches.
-const loaded = new Promise<void>((resolve) => (document.readyState === 'complete' ? resolve() : window.addEventListener('load', () => resolve(), { once: true })))
 watch(() => caseStore.stage, async (stage) => {
-  await loaded
+  await nextTick()
+  // The page being looked at goes first.
+  await Promise.allSettled([...document.images].map((image) => image.decode()))
   if (['title', 'levels', 'board', 'results'].includes(stage)) await warmRoom(caseStore.nextUp ?? caseStore.level)
   else if (stage === 'intro') await warmRoom(caseStore.level)
   else if (stage === 'search' || stage === 'closeUp') await warmTalk(caseStore.level)
