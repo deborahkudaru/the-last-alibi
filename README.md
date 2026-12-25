@@ -2,6 +2,8 @@
 
 A 2D mystery game for the browser, set in Jos, Nigeria, on a cold harmattan night in December. Victor is found dead in his study, everyone in the house has a story, and at least one of them is lying.
 
+**[Play the game](https://the-last-alibi-u6af.onrender.com/)**
+
 ![The title screen](docs/screenshots/title.png)
 
 > **Spoilers:** the story lives in the source code. Play before you read `src/levels` or `src/data`.

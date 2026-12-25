@@ -94,7 +94,7 @@ const skin = computed(() => SKIN[props.who])
       <!-- Drawn below the chin, so it can never cover the face. -->
       <g v-if="board" class="name-board">
         <path d="M34 362h332v92H34z" fill="#060b13" /><path d="M34 362h332v92H34z" fill="none" stroke="#e8f1f9" stroke-width="5" />
-        <text x="200" y="427" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="56" fill="#e8f1f9">{{ who }}</text>
+        <text x="200" y="427" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="50" fill="#e8f1f9">{{ who }}</text>
         <g :fill="skin.base" :stroke="skin.shade" stroke-width="2"><rect v-for="n in 4" :key="n" x="20" :y="362 + n * 16" width="32" height="15" rx="7.5" /><rect v-for="n in 4" :key="-n" x="348" :y="362 + n * 16" width="32" height="15" rx="7.5" /></g>
       </g>
     </g>
