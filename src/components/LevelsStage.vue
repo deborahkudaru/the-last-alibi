@@ -43,7 +43,7 @@ const lie = computed(() => {
   return shot.value.level.interrogation?.rounds.at(-1)?.testimony.filter((line) => line.brokenBy).at(-1)?.text
 })
 
-/** Each suspect waits in their own room, and the camera slides from one room to the next. All four are there for the accusation. */
+/** Each suspect waits in their own room, and the camera slides from one room to the next. */
 const scenes = computed(() =>
   shots.value.map(({ who, level, tab }) => ({
     tab,
@@ -51,20 +51,40 @@ const scenes = computed(() =>
     alone: who !== undefined,
     thumb: who ? paintedPerson(who, 'calm') : level.search.painting.url,
     hidden: who ? !known(who, level) : !caseStore.isUnlocked(level),
-    people: (who ? [who] : PEOPLE).map((person) => ({
-      who: person,
-      url: paintedPerson(person, who && caseStore.best[level.id] ? 'broken' : 'calm'),
-      shadow: !known(person, level),
-      style: { ...faceAt(person), '--at': who ? 0 : PEOPLE.indexOf(person) - 1.5 },
-      behind: !who && PEOPLE.indexOf(person) % 2 === 1,
-    })),
   })),
 )
+
+/** The one being looked at is sharp. The others wait at the sides, out of focus, and all four step in for the accusation. */
+const people = computed(() => {
+  const { who, level } = shot.value
+  return PEOPLE.map((person, i) => {
+    const steps = i - (who ? PEOPLE.indexOf(who) : 1.5)
+    const index = shots.value.findIndex((s) => s.who === person)
+    const questioned = who && caseStore.best[shots.value[index]!.level.id]
+    return {
+      who: person,
+      index,
+      url: paintedPerson(person, questioned ? 'broken' : 'calm'),
+      style: { ...faceAt(person), '--at': steps },
+      looks: { shadow: !known(person, level), aside: who && steps, far: who && Math.abs(steps) > 1, behind: !who && i % 2 === 1 },
+    }
+  })
+})
 
 function show(index: number) {
   if (leaving.value || index === shown.value || !shots.value[index]) return
   shown.value = index
   sfx.lamp()
+}
+
+/** Goes to whoever's face is nearest the tap. The pictures overlap, so the one on top may not be the one that was meant. */
+function tapped(event: MouseEvent) {
+  const figures = [...(event.currentTarget as HTMLElement).children]
+  const far = people.value.map((p, i) => {
+    const box = figures[i]!.getBoundingClientRect()
+    return Math.abs(box.left + box.width * p.style['--across'] - event.clientX)
+  })
+  show(people.value[far.indexOf(Math.min(...far))]!.index)
 }
 
 // The shutters slam before the chapter starts.
@@ -110,13 +130,15 @@ onBeforeUnmount(() => {
 <template>
   <main class="relative h-dvh touch-pan-y overflow-hidden bg-night" @pointerdown="swipeFrom = $event.clientX" @pointerup="swipeEnd">
     <div class="pan absolute inset-0 flex" :style="{ transform: `translateX(${shown * -100}%)` }" aria-hidden="true">
-      <div v-for="(scene, i) in scenes" :key="scene.tab" class="scene relative size-full shrink-0 overflow-hidden" :class="[scene.alone ? 'alone' : 'together', i === shown ? 'lit' : 'dim']">
+      <div v-for="(scene, i) in scenes" :key="scene.tab" class="scene relative size-full shrink-0 overflow-hidden" :class="i === shown ? 'lit' : 'dim'">
         <img :src="scene.room" alt="" class="absolute inset-0 size-full object-cover object-[50%_22%]" />
         <div class="absolute inset-0" :class="scene.hidden ? 'bg-night/60' : 'bg-night/30'" />
-        <div v-for="p in scene.people" :key="p.who" class="figure" :class="{ shadow: p.shadow, behind: p.behind }" :style="p.style"><img :src="p.url" alt="" /></div>
       </div>
     </div>
-    <div class="shade absolute inset-0" />
+    <div class="absolute inset-0 isolate" :class="shot.who ? 'alone' : 'together'" aria-hidden="true" @click="tapped">
+      <div v-for="p in people" :key="p.who" class="figure" :class="p.looks" :style="p.style"><img :src="p.url" alt="" /></div>
+    </div>
+    <div class="shade pointer-events-none absolute inset-0" />
 
     <header class="absolute inset-x-0 top-0 z-10 flex h-17 items-center justify-between gap-3 pr-18 pl-5 short:h-13 short:pr-16">
       <h1 class="font-display text-3xl whitespace-nowrap [text-shadow:0_2px_10px_#000] max-sm:text-2xl short:text-2xl">The suspects</h1>
@@ -170,39 +192,58 @@ onBeforeUnmount(() => {
   background: radial-gradient(ellipse at 50% 32%, transparent 30%, #04070db3), linear-gradient(#080c12b3, transparent 16%, transparent 42%, #080c12d9 66%, #080c12 88%);
 }
 
-/* Placed by the face: --x and --y say where it goes, and --tall is the height of the picture. */
-.alone { --tall: min(122dvh, 225vw); --x: 50vw; --y: 27dvh; }
-.together { --tall: min(100dvh, 70vw); --middle: 50vw; --apart: 20vw; --y: 30dvh; }
-.together .figure { --x: calc(var(--middle) + var(--at) * var(--apart)); }
+/* Placed by the face: --x and --y say where it goes, --tall is the height of the picture, and --apart is the space between people. */
+.alone { --tall: min(122dvh, 225vw); --middle: 50vw; --apart: 31vw; --y: 27dvh; animation: lamp-people 0.3s step-end; }
+.together { --tall: min(100dvh, 70vw); --middle: 50vw; --apart: 20vw; --y: 30dvh; animation: lamp-on 0.3s step-end; }
 .figure {
+  --size: 1;
   position: absolute;
-  top: calc(var(--y) - var(--tall) * var(--down));
-  left: calc(var(--x) - var(--tall) * var(--across) * 2 / 3);
+  top: 0;
+  left: 0;
+  z-index: 1;
   height: var(--tall);
   aspect-ratio: 2 / 3;
-  transform-origin: 50% 100%;
-  animation: breathe 4.8s ease-in-out infinite;
-  img { width: 100%; height: 100%; max-width: none; }
+  transform-origin: calc(var(--across) * 100%) calc(var(--down) * 100%);
+  transform: translate(calc(var(--middle) + var(--at) * var(--apart) - var(--tall) * var(--across) * 2 / 3), calc(var(--y) - var(--tall) * var(--down))) scale(var(--size));
+  will-change: transform;
+  transition: transform 0.9s cubic-bezier(0.5, 0, 0.15, 1), height 0.9s cubic-bezier(0.5, 0, 0.15, 1), visibility 0.9s;
+  img { width: 100%; height: 100%; max-width: none; transform-origin: 50% 100%; animation: breathe 4.8s ease-in-out infinite; }
+}
+.aside {
+  --size: 0.8;
+  z-index: 0;
+  cursor: pointer;
+  /* Changes as the lamp flicks. Animating a blur is too slow. */
+  img { filter: blur(6px) brightness(0.75); animation: none; }
 }
 @keyframes breathe { 50% { transform: scaleY(1.006); } }
+.far { z-index: -1; }
 .shadow img { filter: brightness(0) drop-shadow(0 0 3px #b5cfe2b3); }
+.shadow.aside img { filter: brightness(0) blur(6px); }
 
+/* Too crowded for anyone further away. */
+@media (max-width: 639px), (orientation: landscape) and (max-height: 500px) { .far { visibility: hidden; } }
 @media (max-width: 639px) {
   /* Two rows, as in a group photo, so nobody hides a face. */
   .together { --tall: min(78dvh, 150vw); --apart: 23vw; --y: 40dvh; }
+  .alone { --apart: 39vw; }
+  .aside { --size: 0.7; }
   .together .behind { --y: 19dvh; }
-  .together .figure:not(.behind) { z-index: 1; }
+  .together .behind { z-index: 0; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .shade { background: linear-gradient(90deg, transparent 22%, #080c12e6 58%), linear-gradient(#080c12b3, transparent 20%, transparent 75%, #080c12b3); }
-  .alone { --tall: 150dvh; --x: 23vw; --y: 38dvh; }
+  .alone { --tall: 150dvh; --middle: 23vw; --apart: 18vw; --y: 38dvh; }
   .together { --tall: 92dvh; --middle: 24vw; --apart: 12vw; --y: 45dvh; }
 }
+
+@media (prefers-reduced-motion: reduce) { .pan, .figure { transition: none; } }
 
 /* The light is a hard switch, not a fade. */
 .lit { animation: lamp-on 0.45s step-end; }
 .dim { filter: brightness(0.25); }
 @keyframes lamp-on { from { filter: brightness(0.25); } }
+@keyframes lamp-people { from { filter: brightness(0.25); } }
 
 .photo {
   @apply flex min-h-11 cursor-pointer whitespace-nowrap flex-col items-center gap-1 font-title text-base leading-none font-bold text-paper/80 max-sm:text-[13px] short:justify-center short:px-1.5;
