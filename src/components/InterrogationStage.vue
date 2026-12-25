@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { ANY_ROOM, isPainted, paintedPerson } from '../art/painted'
 import { sfx } from '../audio/sound'
 import type { EvidenceId } from '../data/evidence'
 import type { Approach, Character, Line, Mood } from '../levels/types'
@@ -14,7 +15,7 @@ import { useTypewriter } from './useTypewriter'
 const TRUST = 3
 const caseStore = useCaseStore()
 const script = caseStore.level.interrogation!
-const { painting } = caseStore.level.search
+const backdrop = isPainted(script.suspect) ? (caseStore.level.search.painting?.talk ?? ANY_ROOM) : undefined
 
 const briefed = ref(false)
 const phase = ref<'opening' | 'testimony' | 'breakdown'>('opening')
@@ -71,7 +72,7 @@ const stress = computed(() => {
 
 /** Cuts like a film: wide to begin, closer for an answer that matters, and both of them when somebody else speaks. */
 const shot = computed(() => {
-  if (face.value.who !== script.suspect) return 'two'
+  if (face.value.who !== script.suspect && paintedPerson(face.value.who, face.value.mood)) return 'two'
   if (phase.value === 'opening' && line.value.who !== 'You') return 'wide'
   if (slam.value) return 'close'
   if (reply.value && reply.value.who !== 'You' && line.value.mood !== 'angry') return 'close'
@@ -180,8 +181,8 @@ onBeforeUnmount(() => clearTimeout(slamTimer))
 <template>
   <main class="relative h-dvh overflow-hidden bg-[radial-gradient(ellipse_at_70%_25%,#41698f_0%,#1d3550_35%,#070d16_78%)]">
     <h1 class="sr-only">Question {{ caseStore.level.profile.name }}</h1>
-    <div v-if="painting" ref="camera" class="absolute -inset-3">
-      <PaintedShot :room="painting.talk" :suspect="script.suspect" :mood="suspectMood" :shot="shot" :other="face.who" :speaking="face.who" />
+    <div v-if="backdrop" ref="camera" class="absolute -inset-3">
+      <PaintedShot :room="backdrop" :suspect="script.suspect" :mood="suspectMood" :shot="shot" :other="face.who" :other-mood="face.mood" :speaking="face.who" />
     </div>
     <template v-else>
     <!-- Living room, out of focus -->
@@ -251,7 +252,7 @@ onBeforeUnmount(() => clearTimeout(slamTimer))
         <li>Stop on the lie and choose "That is a lie. Show evidence".</li>
         <li>Pick the evidence that proves it.</li>
       </ol>
-      <p v-if="painting" class="mt-3">You also choose how to speak. Kind words win trust. Pushing gets you more detail. A bluff can shake a liar, or cost you trust. If you lose all of it, the talking stops.</p>
+      <p v-if="round.testimony.some((s) => s.approach)" class="mt-3">You also choose how to speak. Kind words win trust. Pushing gets you more detail. A bluff can shake a liar, or cost you trust. If you lose all of it, the talking stops.</p>
       <p v-else class="mt-3">Not sure? Push for more on a statement, or read your notebook again. Three wrong tries and the talking stops.</p>
     </GameDialog>
 

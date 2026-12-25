@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { ANY_ROOM, isPainted } from '../art/painted'
 import { sfx } from '../audio/sound'
 import { PEOPLE } from '../data/board'
 import { type EvidenceId, isEvidenceId } from '../data/evidence'
@@ -8,6 +9,7 @@ import { settings } from '../settings'
 import { useCaseStore } from '../stores/case'
 import EvidenceArt from './EvidenceArt.vue'
 import GameDialog from './GameDialog.vue'
+import PaintedShot from './PaintedShot.vue'
 import SuspectPortrait from './SuspectPortrait.vue'
 import { useTypewriter } from './useTypewriter'
 
@@ -42,6 +44,15 @@ const line = computed<Line | undefined>(() => (phase.value === 'prove' ? questio
 const face = ref<{ who: Character; mood: Mood }>({ who: script.killer, mood: 'calm' })
 
 const { shown, done, finish } = useTypewriter(() => (phase.value === 'who' ? '' : (line.value?.text ?? '')), () => sfx.letter(line.value?.who ?? 'You'))
+
+const camera = useTemplateRef('camera')
+watch(jolt, () => {
+  if (!settings.shake) return
+  const at = ['0 0', '-9px 5px', '8px -6px', '-6px -3px', '4px 4px', '0 0']
+  camera.value?.animate(at.map((translate) => ({ translate })), 450)
+}, { flush: 'post' })
+
+const shot = computed(() => (face.value.mood === 'shocked' || face.value.mood === 'broken' ? 'close' : 'medium'))
 
 /** The portrait keeps its last expression while you are the one speaking. */
 function look() {
@@ -178,8 +189,9 @@ const groups = computed(() =>
 
     <template v-else>
       <h1 class="sr-only">The accusation</h1>
-      <div :key="jolt" class="absolute inset-0" :class="{ 'animate-shake': jolt > 0 && settings.shake }">
-        <SuspectPortrait :key="face.who" alive :who="face.who" :mood="face.mood" :stress="0.4" :speech="line?.who === 'You' ? '' : shown" class="absolute bottom-[24%] left-1/2 h-[72%] max-w-full -translate-x-1/2 max-sm:bottom-[29%] max-sm:h-[55%] short:-top-[6%] short:bottom-auto short:h-[80%]" />
+      <div ref="camera" class="absolute -inset-3">
+        <PaintedShot v-if="isPainted(face.who)" :key="`painted-${face.who}`" :room="caseStore.level.search.painting?.talk ?? ANY_ROOM" :suspect="face.who" :mood="face.mood" :shot="shot" :speaking="face.who" />
+        <SuspectPortrait v-else :key="face.who" alive :who="face.who" :mood="face.mood" :stress="0.4" :speech="line?.who === 'You' ? '' : shown" class="absolute bottom-[24%] left-1/2 h-[72%] max-w-full -translate-x-1/2 max-sm:bottom-[29%] max-sm:h-[55%] short:-top-[6%] short:bottom-auto short:h-[80%]" />
       </div>
       <div class="absolute top-4 left-4 short:top-2" role="img" :aria-label="`${proven} of ${script.questions.length} things proven`">
         <p class="font-title text-lg">Proven</p>

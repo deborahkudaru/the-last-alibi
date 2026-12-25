@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { paintedPerson } from '../art/painted'
+import { MOODS, paintedPerson } from '../art/painted'
 import type { Character, Mood } from '../levels/types'
 
 const props = defineProps<{
@@ -11,14 +11,18 @@ const props = defineProps<{
   /** 'two' puts somebody else beside the suspect. */
   shot: 'wide' | 'medium' | 'close' | 'two'
   other?: Character
+  otherMood?: Mood
   /** Who is in the light. */
   speaking: Character
 }>()
 
-const MOODS: Mood[] = ['calm', 'nervous', 'angry', 'shocked', 'broken']
+/** How far across their picture each face is, so it can be put in the middle. */
+const FACE: Partial<Record<Character, number>> = { Joshua: 0.47, Abigail: 0.52 }
+const faceAt = (who: Character) => ({ '--face': FACE[who] ?? 0.5 })
+
 // Every pose stays on the page, so a change of mood is instant instead of waiting for a picture.
 const poses = MOODS.map((mood) => ({ mood, url: paintedPerson(props.suspect, mood)! }))
-const guest = computed(() => (props.shot === 'two' && props.other ? { who: props.other, url: paintedPerson(props.other, 'calm')! } : undefined))
+const guest = computed(() => (props.shot === 'two' && props.other ? { who: props.other, url: paintedPerson(props.other, props.otherMood ?? 'calm')! } : undefined))
 </script>
 
 <template>
@@ -27,10 +31,10 @@ const guest = computed(() => (props.shot === 'two' && props.other ? { who: props
     <div :key="shot" class="push absolute inset-0">
       <img :src="room" alt="" class="room absolute inset-0 size-full object-cover object-[50%_22%]" />
       <div class="absolute inset-0 bg-night/25" />
-      <div v-if="guest" class="figure guest" :class="{ unlit: speaking !== guest.who }">
-        <img :src="guest.url" :alt="`${guest.who}, calm`" />
+      <div v-if="guest" class="figure guest" :style="faceAt(guest.who)" :class="{ unlit: speaking !== guest.who }">
+        <img :src="guest.url" :alt="`${guest.who}, looking ${otherMood ?? 'calm'}`" />
       </div>
-      <div class="figure" :class="{ unlit: speaking !== suspect }">
+      <div class="figure" :style="faceAt(suspect)" :class="{ unlit: speaking !== suspect }">
         <div :key="mood" class="pose">
           <img v-for="pose in poses" :key="pose.mood" :src="pose.url" :alt="`${suspect}, looking ${mood}`" :class="{ invisible: pose.mood !== mood }" />
         </div>
@@ -51,14 +55,14 @@ const guest = computed(() => (props.shot === 'two' && props.other ? { who: props
 .figure {
   position: absolute;
   top: calc(var(--y) - var(--tall) * 0.16);
-  left: calc(var(--x, 50vw) - var(--tall) * 0.313);
+  left: calc(var(--x, 50vw) - var(--tall) * var(--face) * 2 / 3);
   height: var(--tall);
   aspect-ratio: 2 / 3;
   transform-origin: 50% 100%;
   animation: breathe 4.8s ease-in-out infinite;
   img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
 }
-.guest { --x: 31vw; left: calc(var(--x) - var(--tall) * 0.347); animation-delay: -2s; }
+.guest { --x: 31vw; animation-delay: -2s; }
 .unlit { filter: brightness(0.5); }
 
 .room { transform-origin: 50% 25%; }
