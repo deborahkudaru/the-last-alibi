@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { objectSvg } from '../art/objects'
+import { paintedObject, paintedPerson } from '../art/painted'
 import { PEOPLE } from '../data/board'
 import { EVIDENCE } from '../data/evidence'
 import { LIST_SLOTS } from '../game/searchRound'
@@ -14,7 +15,9 @@ describe.each(LEVELS)('level: $title', (level) => {
     expect(targets).toHaveLength(12)
     for (const { id, x, y, painted } of [...targets, ...decoys]) {
       expect(x > 0 && x < 1280 && y > 0 && y < 720, id).toBe(true)
-      if (!painted) expect(objectSvg(id)).toContain('<svg')
+      if (painted) continue
+      if (level.search.painting) expect(paintedObject(id), id).toBeTruthy()
+      else expect(objectSvg(id)).toContain('<svg')
     }
   })
 
@@ -30,8 +33,9 @@ describe.each(LEVELS)('level: $title', (level) => {
   it('has unique ids and a well-formed scene', () => {
     const ids = [...targets, ...decoys].map((t) => t.id)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(level.search.art(1280, 720)).toMatch(/^<svg[\s\S]*<\/svg>$/)
-    expect(level.search.art(1280, 720)).not.toMatch(/undefined|NaN/)
+    if (level.search.painting) return expect([level.search.painting.url, level.search.painting.talk]).not.toContain(undefined)
+    expect(level.search.art!(1280, 720)).toMatch(/^<svg[\s\S]*<\/svg>$/)
+    expect(level.search.art!(1280, 720)).not.toMatch(/undefined|NaN/)
   })
 
   it('starts and ends its blackout during the search', () => {
@@ -59,6 +63,12 @@ describe.each(LEVELS)('level: $title', (level) => {
     for (const line of [...rounds.flatMap((r) => r.testimony), ...rounds.flatMap((r) => r.testimony.map((s) => s.press)), ...Object.values(wrong)]) {
       expect(line.who).toBe(suspect)
     }
+  })
+
+  it.runIf(level.interrogation && level.search.painting)('has a picture of the suspect in every mood', () => {
+    const { suspect } = level.interrogation!
+    const moods = ['calm', 'nervous', 'angry', 'shocked', 'broken'] as const
+    expect(new Set(moods.map((mood) => paintedPerson(suspect, mood))).size).toBe(moods.length)
   })
 
   it.runIf(level.accusation)('has an answer for everybody, and can be proven', () => {

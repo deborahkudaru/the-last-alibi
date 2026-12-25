@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { objectSvg, svgUrl } from '../art/objects'
+import { objectUrl } from '../art/painted'
 
 const props = defineProps<{ id: string }>()
-const url = computed(() => svgUrl(objectSvg(props.id)))
+const url = computed(() => objectUrl(props.id))
 </script>
 
 <template>

@@ -61,6 +61,8 @@ export class SearchScene extends Phaser.Scene {
     private readonly images: Map<string, HTMLImageElement | HTMLCanvasElement>,
     /** Screen pixels for each CSS pixel. */
     private readonly density: number,
+    /** The colour that makes each object belong where it stands. */
+    private readonly tints: Map<string, number>,
     private readonly callbacks: SearchCallbacks,
   ) {
     super('search')
@@ -88,25 +90,23 @@ export class SearchScene extends Phaser.Scene {
       shape = this.scale.width
       this.look({ ...this.view, zoom: turned ? 1 : this.view.zoom })
     })
-    if (this.images.has('wall') && this.renderer.type === Phaser.WEBGL) {
-      this.room = new LitRoom(this, SCENE, this.level.light, this.calm)
+    if (this.level.painting && this.renderer.type === Phaser.WEBGL) {
+      this.room = new LitRoom(this, SCENE, this.level.light, this.level.painting!.moon, this.calm)
     } else {
-      for (const key of ['room', 'outside', 'wall', 'middle', 'near']) {
-        if (this.images.has(key)) this.add.image(width / 2, height / 2, key).setDisplaySize(width, height)
-      }
+      this.add.image(width / 2, height / 2, 'room').setDisplaySize(width, height)
     }
 
     for (const target of [...this.level.targets, ...this.level.decoys]) {
       if (target.painted) continue
       const sprite = this.add.image(target.x, target.y, target.id).setDisplaySize(target.size, target.size)
       // Slightly dimmed, so objects sit in the room instead of floating on top of it.
-      sprite.setAngle(target.angle ?? 0).setTint(0xaebfd1)
+      sprite.setAngle(target.angle ?? 0).setTint(this.tints.get(target.id) ?? 0xaebfd1)
       this.room?.add(target.id, sprite)
       this.sprites.set(target.id, sprite)
       this.places.set(target.id, { x: target.x, y: target.y, size: target.size })
     }
 
-    this.glow = this.add.image(this.level.light.x, this.level.light.y, 'light').setDisplaySize(520, 520).setTint(0x8cc4ff).setAlpha(0.28).setBlendMode('ADD').setDepth(6)
+    this.glow = this.add.image(this.level.light.x, this.level.light.y, 'light').setDisplaySize(520, 520).setTint(0x8cc4ff).setAlpha(0.28).setBlendMode('ADD').setDepth(6).setVisible(!this.level.painting)
 
     this.add.particles(0, 0, 'light', {
       x: { min: 0, max: width },
@@ -116,7 +116,7 @@ export class SearchScene extends Phaser.Scene {
       speedY: { min: -6, max: 8 },
       scale: { min: 0.012, max: 0.035 },
       alpha: { start: 0, end: 0.5, ease: 'Sine.easeInOut' },
-      tint: 0xcfe4ff,
+      tint: this.level.painting ? 0xffe6c4 : 0xcfe4ff,
       frequency: 140,
       blendMode: 'ADD',
     }).setDepth(9)
@@ -428,11 +428,11 @@ export class SearchScene extends Phaser.Scene {
       return
     }
     this.clear = clear
-    this.glow.setVisible(clear)
     if (this.room) {
       this.room.setPower(clear)
       return this.callbacks.onBlackout(!clear)
     }
+    this.glow.setVisible(clear)
     this.tweens.killTweensOf([this.darkness, this.shade])
     this.shade.setAlpha(0)
     if (!clear && this.level.blackout.kind === 'match') {

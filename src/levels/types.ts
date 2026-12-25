@@ -28,19 +28,11 @@ export interface Blackout {
   endText: string
 }
 
-/** A room cut into layers, each a full-size SVG. */
-export interface RoomLayers {
-  /** Seen through the window. */
-  outside: string
-  wall: string
-  middle: string
-  near: string
-}
-
 export interface SearchScene {
-  art: (width: number, height: number) => string
-  /** Rooms with layers are lit by real lights, and throw shadows. */
-  layers?: (width: number, height: number) => RoomLayers
+  /** The room as an SVG, until it has been painted. */
+  art?: (width: number, height: number) => string
+  /** The painted room, what is behind the suspect in it, and where its moonlight comes from. Its objects are painted too. */
+  painting?: { url: string; talk: string; moon: { x: number; y: number } }
   targets: Target[]
   /** Never on the list. They keep the room cluttered. */
   decoys: Target[]
@@ -57,11 +49,21 @@ export interface Line {
   who: Speaker
   text: string
   mood?: Mood
+  /** Only said if the suspect trusts the player by now, or has had enough of them. */
+  when?: 'trusting' | 'hurt'
+}
+
+/** Something the player can say, in their own words, and the answer to it. */
+export interface Approach {
+  say: string
+  reply: Line
 }
 
 export interface Statement extends Line {
   /** What they add when the player pushes them on it. */
   press: Line
+  /** With these, the player chooses how to treat the suspect instead of only pushing. */
+  approach?: { comfort: Approach; press: string; bluff: Approach & { works?: boolean } }
   /** Evidence that proves this statement false. Any one of them is enough. */
   brokenBy?: EvidenceId[]
 }

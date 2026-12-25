@@ -66,7 +66,7 @@ const people = computed(() =>
   }),
 )
 
-const pictures = levels.map((level) => svgUrl(level.search.art(1280, 720)))
+const pictures = levels.map(({ search }) => search.painting?.url ?? svgUrl(search.art!(1280, 720)))
 
 function show(index: number) {
   if (leaving.value || index === shown.value || !shots.value[index]) return

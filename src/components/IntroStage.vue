@@ -13,7 +13,7 @@ const { intro, search, accusation } = caseStore.level
 const epilogue = caseStore.stage === 'epilogue' ? (caseStore.finale?.epilogue ?? accusation?.epilogue) : undefined
 const script = epilogue ?? intro.lines
 const leave = () => caseStore.go(epilogue ? 'results' : 'search')
-const backdrop = !epilogue && intro.backdrop === 'room' ? svgUrl(search.art(1280, 720)) : null
+const backdrop = !epilogue && intro.backdrop === 'room' ? (search.painting?.url ?? svgUrl(search.art!(1280, 720))) : null
 
 const index = ref(0)
 const line = computed(() => script[index.value]!)

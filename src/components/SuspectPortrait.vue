@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { paintedPerson } from '../art/painted'
 import type { Character, Mood } from '../levels/types'
 import { useLivingFace } from './useLivingFace'
 
@@ -20,6 +21,9 @@ const props = withDefaults(
 )
 
 const { face, body } = useLivingFace({ mood: () => props.mood, speech: () => props.speech, stress: () => props.stress, alive: () => props.alive })
+
+/** Used for still pictures. A face that has to talk still needs the drawing. */
+const painting = computed(() => (props.alive ? undefined : paintedPerson(props.who, props.mood)))
 
 const woman = computed(() => props.who === 'Abigail' || props.who === 'Elizabeth')
 const sweating = computed(() => props.mood === 'nervous' || props.mood === 'shocked' || props.stress > 0.45)
@@ -93,6 +97,11 @@ const skin = computed(() => SKIN[props.who])
       <linearGradient id="chin-shade" x2="0" y2="1"><stop stop-color="#0c0503" stop-opacity=".75" /><stop offset="1" stop-color="#0c0503" stop-opacity="0" /></linearGradient>
     </defs>
     <g class="origin-bottom" :class="{ 'animate-breathe': !alive }">
+      <template v-if="painting">
+        <clipPath id="bust"><path d="M-200-60h800v520h-800z" /></clipPath>
+        <g clip-path="url(#bust)"><image :href="painting" x="-120" y="-4" width="667" height="1000" /></g>
+      </template>
+      <template v-else>
       <g v-if="who === 'Abigail'" :transform="head">
         <path d="M104 190C84 60 316 60 296 190c4 60 14 110-4 150H112c-20-40-12-90-8-150z" fill="#17100d" />
         <path v-for="x in [108, 122, 278, 292]" :key="x" :d="`M${x} 200q${x < 200 ? -8 : 8} 80 0 160`" stroke="#33231b" stroke-width="10" stroke-dasharray="9 4" fill="none" />
@@ -174,11 +183,12 @@ const skin = computed(() => SKIN[props.who])
       <template v-if="sweating"><path v-for="(d, i) in ['M271 128q8 13 0 18-8-5 0-18z', 'M131 146q7 12 0 17-7-5 0-17z']" :key="i" :d="d" fill="#cfeaf7" v-bind="drop(body.sweat[i]!, 62)" /></template>
       <template v-if="mood === 'broken'"><path d="M160 212q-3 26 1 40M240 212q3 24-1 38" stroke="#cfeaf7" stroke-width="4" stroke-linecap="round" fill="none" opacity=".4" /><path v-for="(d, i) in ['M160 206q7 12 0 17-7-5 0-17z', 'M240 206q7 12 0 17-7-5 0-17z']" :key="i" :d="d" fill="#e4f4fc" v-bind="drop(body.sweat[i]!, 54)" /></template>
       </g>
+      </template>
       <!-- Drawn below the chin, so it can never cover the face. -->
       <g v-if="board" class="name-board">
         <path d="M34 362h332v92H34z" fill="#060b13" /><path d="M34 362h332v92H34z" fill="none" stroke="#e8f1f9" stroke-width="5" />
         <text x="200" y="427" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="50" fill="#e8f1f9">{{ who }}</text>
-        <g :fill="skin.base" :stroke="skin.shade" stroke-width="2"><rect v-for="n in 4" :key="n" x="20" :y="362 + n * 16" width="32" height="15" rx="7.5" /><rect v-for="n in 4" :key="-n" x="348" :y="362 + n * 16" width="32" height="15" rx="7.5" /></g>
+        <g v-if="!painting" :fill="skin.base" :stroke="skin.shade" stroke-width="2"><rect v-for="n in 4" :key="n" x="20" :y="362 + n * 16" width="32" height="15" rx="7.5" /><rect v-for="n in 4" :key="-n" x="348" :y="362 + n * 16" width="32" height="15" rx="7.5" /></g>
       </g>
     </g>
   </svg>

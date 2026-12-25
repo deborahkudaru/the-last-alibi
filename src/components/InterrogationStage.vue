@@ -2,17 +2,19 @@
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { sfx } from '../audio/sound'
 import type { EvidenceId } from '../data/evidence'
-import type { Character, Line, Mood } from '../levels/types'
+import type { Approach, Character, Line, Mood } from '../levels/types'
 import { settings } from '../settings'
 import { useCaseStore } from '../stores/case'
 import EvidenceArt from './EvidenceArt.vue'
 import GameDialog from './GameDialog.vue'
+import PaintedShot from './PaintedShot.vue'
 import SuspectPortrait from './SuspectPortrait.vue'
 import { useTypewriter } from './useTypewriter'
 
 const TRUST = 3
 const caseStore = useCaseStore()
 const script = caseStore.level.interrogation!
+const { painting } = caseStore.level.search
 
 const briefed = ref(false)
 const phase = ref<'opening' | 'testimony' | 'breakdown'>('opening')
@@ -22,6 +24,12 @@ const position = ref(0)
 const reply = ref<Line | null>(null)
 const trust = ref(TRUST)
 const penalties = ref(0)
+/** Goes up with kind words, and down with bluffs that fail and evidence that proves nothing. */
+const kindness = ref(0)
+const bluffs = ref(0)
+const said = ref(new Set<string>())
+/** What the last thing you said did to them. */
+const effect = ref('')
 const choosing = ref(false)
 const slam = ref(false)
 const jolt = ref(0)
@@ -29,7 +37,11 @@ let slamTimer: ReturnType<typeof setTimeout> | undefined
 
 const shutDown = computed(() => trust.value === 0 && reply.value === null)
 const round = computed(() => script.rounds[roundIndex.value]!)
-const lines = computed<Line[]>(() => (phase.value === 'opening' ? script.opening : round.value[phase.value]))
+const treated = computed(() => (kindness.value >= 2 ? 'trusting' : kindness.value < 0 ? 'hurt' : undefined))
+const lines = computed<Line[]>(() => {
+  if (phase.value === 'opening') return script.opening
+  return round.value[phase.value].filter((l) => !l.when || l.when === treated.value)
+})
 const statement = computed(() => round.value.testimony[position.value])
 const line = computed<Line>(() => {
   if (shutDown.value) return { who: script.suspect, text: script.shutDown, mood: 'angry' }
@@ -57,6 +69,17 @@ const stress = computed(() => {
   return 0.15 + (roundIndex.value / script.rounds.length) * 0.4 + (TRUST - trust.value) * 0.12
 })
 
+/** Cuts like a film: wide to begin, closer for an answer that matters, and both of them when somebody else speaks. */
+const shot = computed(() => {
+  if (face.value.who !== script.suspect) return 'two'
+  if (phase.value === 'opening' && line.value.who !== 'You') return 'wide'
+  if (slam.value) return 'close'
+  if (reply.value && reply.value.who !== 'You' && line.value.mood !== 'angry') return 'close'
+  return phase.value === 'breakdown' && (face.value.mood === 'shocked' || face.value.mood === 'broken') ? 'close' : 'medium'
+})
+/** Everybody but the person who interrupts is still in the room, in the mood they were left in. */
+const suspectMood = computed(() => (slam.value ? 'shocked' : face.value.who === script.suspect ? face.value.mood : 'broken'))
+
 const camera = useTemplateRef('camera')
 watch(jolt, () => {
   if (!settings.shake) return
@@ -68,6 +91,7 @@ function next() {
   if (!done.value) return finish()
   if (reply.value) {
     reply.value = null
+    effect.value = ''
     return
   }
   if (phase.value === 'testimony') {
@@ -80,7 +104,7 @@ function next() {
     phase.value = 'testimony'
     position.value = 0
   } else {
-    caseStore.scores.interrogation = Math.max(300, 1000 + trust.value * 250 - penalties.value * 300)
+    caseStore.scores.interrogation = Math.max(300, 1000 + trust.value * 250 + bluffs.value * 250 - penalties.value * 300)
     caseStore.go('results')
   }
 }
@@ -88,6 +112,37 @@ function next() {
 function press() {
   reply.value = statement.value?.press ?? null
 }
+
+function say(kind: 'comfort' | 'bluff', approach: Approach & { works?: boolean }) {
+  said.value.add(approach.say)
+  reply.value = approach.reply
+  if (kind === 'comfort') {
+    kindness.value++
+    trust.value = Math.min(TRUST, trust.value + 1)
+    effect.value = `${script.suspect} will remember that you were kind.`
+  } else if (approach.works) {
+    bluffs.value++
+    jolt.value++
+    sfx.sting()
+    effect.value = 'Your bluff worked. Listen to that statement again.'
+  } else {
+    kindness.value--
+    trust.value--
+    jolt.value++
+    sfx.miss()
+    effect.value = `Your bluff failed. ${script.suspect} trusts you less.`
+  }
+}
+
+const options = computed(() => {
+  const approach = statement.value?.approach
+  if (!approach) return []
+  return [
+    { label: 'Comfort', say: approach.comfort.say, choose: () => say('comfort', approach.comfort) },
+    { label: 'Press', say: approach.press, choose: press },
+    { label: 'Bluff', say: approach.bluff.say, choose: () => say('bluff', approach.bluff) },
+  ]
+})
 
 function present(id: EvidenceId) {
   choosing.value = false
@@ -103,6 +158,7 @@ function present(id: EvidenceId) {
     return
   }
   trust.value--
+  kindness.value--
   jolt.value++
   sfx.miss()
   // The right evidence at the wrong moment deserves a nudge, not a brush-off.
@@ -124,6 +180,10 @@ onBeforeUnmount(() => clearTimeout(slamTimer))
 <template>
   <main class="relative h-dvh overflow-hidden bg-[radial-gradient(ellipse_at_70%_25%,#41698f_0%,#1d3550_35%,#070d16_78%)]">
     <h1 class="sr-only">Question {{ caseStore.level.profile.name }}</h1>
+    <div v-if="painting" ref="camera" class="absolute -inset-3">
+      <PaintedShot :room="painting.talk" :suspect="script.suspect" :mood="suspectMood" :shot="shot" :other="face.who" :speaking="face.who" />
+    </div>
+    <template v-else>
     <!-- Living room, out of focus -->
     <svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 size-full blur-md transition-transform duration-[1800ms] ease-out" :style="{ transform: `scale(${1.04 + stress * 0.08})` }" aria-hidden="true">
       <path d="M760 60h330v330H760z" fill="#7697c9" /><path d="M815 60v330M870 60v330M925 60v330M980 60v330M1035 60v330M760 225h330" stroke="#1e2536" stroke-width="9" /><path d="M690 40h90l-30 400h-60zM1070 40h90v400h-60z" fill="#2f364e" />
@@ -143,6 +203,7 @@ onBeforeUnmount(() => clearTimeout(slamTimer))
       </div>
     </div>
     <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_38%,transparent_30%,#04070d_85%)] transition-opacity duration-[1800ms]" :style="{ opacity: 0.35 + stress * 0.55 }" />
+    </template>
 
     <div class="absolute top-4 left-4 short:top-2" role="img" :aria-label="`Trust: ${trust} of ${TRUST}`">
       <p class="font-title text-lg">Trust</p>
@@ -161,10 +222,24 @@ onBeforeUnmount(() => clearTimeout(slamTimer))
         </span>
       </button>
       <div class="mt-3 flex min-h-11 flex-wrap items-center justify-center gap-3 short:mt-2">
-        <template v-if="inTestimony">
+        <!-- What you can say, in your own words. It waits until they have finished talking. -->
+        <div v-if="inTestimony && statement?.approach" class="grid w-full gap-2 sm:grid-cols-3 short:grid-cols-4" :class="{ invisible: !done }">
+          <button
+            v-for="option in options"
+            :key="option.label"
+            type="button"
+            class="choice"
+            :disabled="said.has(option.say)"
+            @click="option.choose"
+          ><b>{{ option.label }}</b> "{{ option.say }}"</button>
+          <button type="button" class="btn btn-main sm:col-span-3 short:col-span-1 short:px-2!" @click="choosing = true">That is a lie. Show evidence</button>
+        </div>
+        <template v-else-if="inTestimony">
           <button type="button" class="btn" @click="press">Push for more</button>
           <button type="button" class="btn btn-main" @click="choosing = true">That is a lie. Show evidence</button>
         </template>
+        <!-- Under the words, so it never covers a face. -->
+        <p v-else-if="effect" class="animate-pop border-l-4 border-frost bg-night/92 px-4 py-2 font-title text-lg max-sm:text-base" role="status">{{ effect }}</p>
         <button v-else-if="shutDown" type="button" class="btn btn-main" @click="calmDown">Calm things down and start again</button>
       </div>
     </section>
@@ -176,7 +251,8 @@ onBeforeUnmount(() => clearTimeout(slamTimer))
         <li>Stop on the lie and choose "That is a lie. Show evidence".</li>
         <li>Pick the evidence that proves it.</li>
       </ol>
-      <p class="mt-3">Not sure? Push for more on a statement, or read your notebook again. Three wrong tries and the talking stops.</p>
+      <p v-if="painting" class="mt-3">You also choose how to speak. Kind words win trust. Pushing gets you more detail. A bluff can shake a liar, or cost you trust. If you lose all of it, the talking stops.</p>
+      <p v-else class="mt-3">Not sure? Push for more on a statement, or read your notebook again. Three wrong tries and the talking stops.</p>
     </GameDialog>
 
     <GameDialog v-if="choosing" title="What proves this is a lie?" close-label="Go back" @close="choosing = false">
@@ -197,3 +273,12 @@ onBeforeUnmount(() => clearTimeout(slamTimer))
     </div>
   </main>
 </template>
+
+<style scoped>
+@reference '../style.css';
+
+.choice {
+  @apply min-h-11 cursor-pointer border-2 border-edge bg-night/92 px-3 py-1.5 text-left font-title text-lg leading-tight transition-colors hover:border-frost hover:bg-panel disabled:cursor-default disabled:text-paper/55 disabled:hover:border-edge max-sm:text-base short:text-base;
+  b { @apply block font-sans text-sm font-bold text-frost max-sm:inline short:inline; }
+}
+</style>

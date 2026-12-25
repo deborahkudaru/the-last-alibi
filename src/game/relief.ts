@@ -19,7 +19,7 @@ export function makeRelief(image: HTMLImageElement, width: number, height: numbe
   const surface = new Float32Array(solid.length)
   for (let i = 0; i < surface.length; i++) {
     seed = (seed * 16807) % 2147483647
-    surface[i] = round[i]! * 2.2 + soft[i]! * 2.6 + (seed / 2147483647) * roughness
+    surface[i] = round[i]! * 1.6 + soft[i]! * 1.5 + (seed / 2147483647) * roughness
   }
 
   const canvas = document.createElement('canvas')
@@ -54,6 +54,25 @@ export function makeShadow(image: HTMLImageElement, width: number, height: numbe
   context.fillStyle = '#02040a'
   context.fillRect(0, 0, width, height)
   return context.canvas
+}
+
+/** The tint that gives a separately painted object the light of the place where it stands. All sizes are shares of the room. */
+export function tintAt(room: HTMLImageElement, x: number, y: number, size: number): number {
+  const reach = size * 1.1 * room.naturalWidth
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 1
+  const context = canvas.getContext('2d', { willReadFrequently: true })!
+  context.imageSmoothingQuality = 'high'
+  // Shrink in steps, because one big step only looks at a few pixels.
+  const small = document.createElement('canvas')
+  small.width = small.height = 16
+  small.getContext('2d')!.drawImage(room, x * room.naturalWidth - reach / 2, y * room.naturalHeight - reach / 2, reach, reach, 0, 0, 16, 16)
+  context.drawImage(small, 0, 0, 1, 1)
+  const around = [...context.getImageData(0, 0, 1, 1).data].slice(0, 3)
+  const brightest = Math.max(...around, 1)
+  const light = Math.min(1, 0.6 + (brightest / 255) * 0.75)
+  const [red, green, blue] = around.map((c) => Math.round(255 * light * (0.72 + 0.28 * (c / brightest))))
+  return (red! << 16) | (green! << 8) | blue!
 }
 
 function draw(image: HTMLImageElement, width: number, height: number) {

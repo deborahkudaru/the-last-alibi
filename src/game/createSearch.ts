@@ -1,12 +1,13 @@
 import Phaser from 'phaser'
 import { objectSvg, svgUrl } from '../art/objects'
 import type { SearchScene as SceneData } from '../levels/types'
-import { makeRelief, makeShadow } from './relief'
+import { objectUrl } from '../art/painted'
+import { makeRelief, makeShadow, tintAt } from './relief'
 import { SCENE, SearchScene, type SearchCallbacks } from './SearchScene'
 
-async function loadImage(svg: string) {
+async function loadImage(url: string) {
   const image = new Image()
-  image.src = svgUrl(svg)
+  image.src = url
   await image.decode()
   return image
 }
@@ -15,33 +16,33 @@ export async function createSearch(parent: HTMLElement, data: SceneData, callbac
   // Two screen pixels for each CSS pixel is sharp enough, and more would slow weak phones down.
   const density = Math.min(window.devicePixelRatio || 1, 2)
   const size = () => ({ width: Math.max(1, parent.clientWidth * density), height: Math.max(1, parent.clientHeight * density) })
-  // Draw the room at a higher resolution on screens big enough to show the difference.
-  const scale = size().height > SCENE.height * 1.15 ? 1.5 : 1
-  const width = SCENE.width * scale
-  const height = SCENE.height * scale
+  const height = () => size().height
 
   const images = new Map<string, HTMLImageElement | HTMLCanvasElement>()
-  const layers = data.layers?.(width, height)
-  const rooms = layers ? Object.entries(layers) : [['room', data.art(width, height)] as const]
-  await Promise.all([
-    ...rooms.map(async ([key, svg]) => {
-      const image = await loadImage(svg)
-      images.set(key, image)
-      if (!layers || key === 'outside') return
-      images.set(`${key}-relief`, makeRelief(image, SCENE.width, SCENE.height, key === 'wall' ? 0.34 : 0.14))
-      if (key !== 'wall') images.set(`${key}-shadow`, makeShadow(image, SCENE.width / 5, SCENE.height / 5))
-    }),
-    ...[...data.targets, ...data.decoys].filter((t) => !t.painted).map(async (t) => {
-      const image = await loadImage(objectSvg(t.id, Math.ceil(t.size * scale * 1.6)))
-      images.set(t.id, image)
-      if (!layers) return
-      const side = Math.ceil(t.size * 1.3)
-      images.set(`${t.id}-relief`, makeRelief(image, side, side, 0.05))
-      images.set(`${t.id}-shadow`, makeShadow(image, Math.ceil(side / 5), Math.ceil(side / 5)))
-    }),
-  ])
+  const tints = new Map<string, number>()
+  const objects = [...data.targets, ...data.decoys].filter((t) => !t.painted)
+  if (data.painting) {
+    const [room] = await Promise.all([
+      loadImage(data.painting.url),
+      ...objects.map(async ({ id, size: side }) => {
+        const image = await loadImage(objectUrl(id))
+        images.set(id, image)
+        images.set(`${id}-relief`, makeRelief(image, 128, 128))
+        images.set(`${id}-shadow`, makeShadow(image, Math.ceil(side / 4), Math.ceil(side / 4)))
+      }),
+    ])
+    images.set('room', room)
+    images.set('room-relief', makeRelief(room, 960, 540, 0.05))
+    for (const { id, x, y, size } of objects) tints.set(id, tintAt(room, x / SCENE.width, y / SCENE.height, size / SCENE.width))
+  } else {
+    const scale = height() > SCENE.height * 1.15 ? 1.5 : 1
+    await Promise.all([
+      loadImage(svgUrl(data.art!(SCENE.width * scale, SCENE.height * scale))).then((image) => images.set('room', image)),
+      ...objects.map((t) => loadImage(svgUrl(objectSvg(t.id, Math.ceil(t.size * scale * 1.6)))).then((image) => images.set(t.id, image))),
+    ])
+  }
 
-  const scene = new SearchScene(data, images, density, callbacks)
+  const scene = new SearchScene(data, images, density, tints, callbacks)
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
