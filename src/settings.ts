@@ -12,6 +12,8 @@ export interface Settings {
   effects: number
   textSpeed: TextSpeed
   shake: boolean
+  /** On a phone, play with the screen turned sideways. */
+  sideways: boolean
 }
 
 const volume = (value: unknown, fallback: number) =>
@@ -31,6 +33,7 @@ export function parseSettings(raw: string | null, prefersCalm = false): Settings
     effects: volume(saved.effects, 80),
     textSpeed: Object.hasOwn(TEXT_SPEEDS, String(saved.textSpeed)) ? (saved.textSpeed as TextSpeed) : 'normal',
     shake: typeof saved.shake === 'boolean' ? saved.shake : !prefersCalm,
+    sideways: saved.sideways !== false,
   }
 }
 

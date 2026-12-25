@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { warmRoom, warmTalk } from './art/warmUp'
 import AccusationStage from './components/AccusationStage.vue'
 import BoardStage from './components/BoardStage.vue'
@@ -14,10 +14,13 @@ import ResultsStage from './components/ResultsStage.vue'
 import SearchStage from './components/SearchStage.vue'
 import SettingsDialog from './components/SettingsDialog.vue'
 import TitleStage from './components/TitleStage.vue'
+import TurnPhone from './components/TurnPhone.vue'
 import { useCaseStore } from './stores/case'
+import { mustTurn } from './turn'
 
 const caseStore = useCaseStore()
 const panel = ref<'notebook' | 'settings' | 'help' | null>(null)
+const askToTurn = computed(() => mustTurn.value && caseStore.stage !== 'title')
 
 // Slow connections need a head start, so the next pictures come down while the player reads or searches.
 watch(() => caseStore.stage, async (stage) => {
@@ -34,7 +37,7 @@ watch(() => caseStore.stage, async (stage) => {
   <TitleStage v-if="caseStore.stage === 'title'" @help="panel = 'help'" />
   <LevelsStage v-else-if="caseStore.stage === 'levels'" />
   <IntroStage v-else-if="['intro', 'epilogue'].includes(caseStore.stage)" />
-  <SearchStage v-else-if="caseStore.stage === 'search'" :paused="panel !== null" />
+  <SearchStage v-else-if="caseStore.stage === 'search'" :paused="panel !== null || askToTurn" />
   <CloseUpStage v-else-if="caseStore.stage === 'closeUp'" />
   <InterrogationStage v-else-if="caseStore.stage === 'interrogation'" />
   <AccusationStage v-else-if="caseStore.stage === 'accusation'" />
@@ -49,6 +52,8 @@ watch(() => caseStore.stage, async (stage) => {
       <svg viewBox="0 0 24 24" class="size-5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></svg>
     </button>
   </div>
+
+  <TurnPhone v-if="askToTurn" />
 
   <SettingsDialog v-if="panel === 'settings'" @close="panel = panel === 'settings' ? null : panel" @help="panel = 'help'" />
   <HowToPlay v-if="panel === 'help'" @close="panel = null" />

@@ -2,28 +2,35 @@
 import { startAudio } from '../audio/sound'
 import { LEVELS } from '../levels'
 import { useCaseStore } from '../stores/case'
+import { turnSideways } from '../turn'
 import HouseScene from './HouseScene.vue'
 
 const emit = defineEmits<{ help: [] }>()
 const caseStore = useCaseStore()
 
-function begin() {
+/** The first tap is also the moment the browser lets us play sound and turn the screen. */
+function enter() {
   startAudio()
+  void turnSideways()
+}
+
+function begin() {
+  enter()
   caseStore.play(LEVELS[0]!)
 }
 
 function resume() {
-  startAudio()
+  enter()
   caseStore.resume()
 }
 
 function openBoard() {
-  startAudio()
+  enter()
   caseStore.go('board')
 }
 
 function choose() {
-  startAudio()
+  enter()
   caseStore.go('levels')
 }
 </script>

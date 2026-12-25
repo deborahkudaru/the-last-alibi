@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { sfx, startAudio } from '../audio/sound'
 import { settings, type TextSpeed } from '../settings'
 import { useCaseStore } from '../stores/case'
+import { isPhone, turnBack, turnSideways } from '../turn'
 import GameDialog from './GameDialog.vue'
 
 const emit = defineEmits<{ close: []; help: [] }>()
@@ -53,6 +54,9 @@ function restart() {
       </fieldset>
       <label class="flex min-h-9 cursor-pointer items-center justify-between gap-4">
         Screen shake <input v-model="settings.shake" type="checkbox" class="size-6 accent-frost" />
+      </label>
+      <label v-if="isPhone" class="flex min-h-9 cursor-pointer items-center justify-between gap-4">
+        Play sideways <input v-model="settings.sideways" type="checkbox" class="size-6 accent-frost" @change="settings.sideways ? turnSideways() : turnBack()" />
       </label>
       <div class="flex flex-wrap items-center gap-3 border-t border-edge pt-4 short:pt-2">
         <template v-if="confirming">

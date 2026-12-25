@@ -22,6 +22,8 @@ A 2D mystery game for the browser, set in Jos, Nigeria, on a cold harmattan nigh
 
 It is made for phones and desktops, can be played with a keyboard, respects reduced-motion settings, and saves progress in the browser.
 
+On a phone it plays sideways: it turns the screen itself where the browser allows that, and asks the player to turn it where it does not.
+
 ## Run it
 
 You need a recent version of Node.js.
