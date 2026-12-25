@@ -18,6 +18,7 @@ const index = ref(0)
 const line = computed(() => script[index.value]!)
 const lights = computed(() => script.slice(0, index.value + 1).filter((l) => l.lights !== undefined).at(-1)?.lights ?? epilogue !== undefined)
 const dawn = computed(() => script.slice(0, index.value + 1).some((l) => l.dawn))
+const waiting = ['house', 'house-dark', ...(script.some((l) => l.dawn) ? ['house-dawn'] : [])]
 const { shown, done, finish } = useTypewriter(() => line.value.text, () => sfx.letter('You'))
 
 function next() {
@@ -35,7 +36,7 @@ function next() {
   <main class="relative h-dvh overflow-hidden" :class="{ 'animate-shake': (line.shock || line.scream) && settings.shake }">
     <h1 class="sr-only">{{ caseStore.level.title }}</h1>
     <img v-if="backdrop" :src="backdrop" alt="" class="absolute inset-0 size-full scale-105 object-cover blur-[3px] brightness-60" />
-    <HouseScene v-else :lights="lights && !dawn" :dawn="dawn" />
+    <HouseScene v-else :lights="lights && !dawn" :dawn="dawn" :waiting="waiting" />
     <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,#080c12dd)]" :class="{ 'opacity-30': dawn }" />
     <button type="button" class="absolute inset-0 flex w-full cursor-pointer items-end justify-center p-6 focus-visible:-outline-offset-8 sm:p-14 short:p-6" @click="next">
       <span class="w-full max-w-3xl rounded-[3px] border border-frost/25 bg-night/88 p-5 text-left font-title text-2xl leading-snug max-sm:text-xl short:text-xl">

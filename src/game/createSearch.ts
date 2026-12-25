@@ -1,15 +1,9 @@
 import Phaser from 'phaser'
 import type { SearchScene as SceneData } from '../levels/types'
 import { objectUrl } from '../art/painted'
+import { loadImage, looseObjects } from '../art/warmUp'
 import { makeRelief, makeShadow, tintAt } from './relief'
 import { SCENE, SearchScene, type SearchCallbacks } from './SearchScene'
-
-async function loadImage(url: string) {
-  const image = new Image()
-  image.src = url
-  await image.decode()
-  return image
-}
 
 export async function createSearch(parent: HTMLElement, data: SceneData, callbacks: SearchCallbacks) {
   // Two screen pixels for each CSS pixel is sharp enough, and more would slow weak phones down.
@@ -18,7 +12,7 @@ export async function createSearch(parent: HTMLElement, data: SceneData, callbac
 
   const images = new Map<string, HTMLImageElement | HTMLCanvasElement>()
   const tints = new Map<string, number>()
-  const objects = [...data.targets, ...data.decoys].filter((t) => !t.painted)
+  const objects = looseObjects(data)
   const [room] = await Promise.all([
     loadImage(data.painting.url),
     ...objects.map(async ({ id, size: side }) => {

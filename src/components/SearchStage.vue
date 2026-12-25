@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { loadRoom } from '../art/warmUp'
 import { sfx } from '../audio/sound'
 import type { EvidenceId } from '../data/evidence'
 import type { SearchHandle } from '../game/createSearch'
@@ -128,6 +129,8 @@ onMounted(async () => {
   window.addEventListener('keydown', onKey)
   window.addEventListener('keyup', onKey)
   const door = new Promise((resolve) => setTimeout(resolve, DOOR_TIME))
+  // The pictures and the game engine come down side by side.
+  void loadRoom(search)
   try {
     const { createSearch } = await import('../game/createSearch')
     if (unmounted || !holder.value) return

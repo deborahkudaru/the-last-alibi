@@ -2,14 +2,19 @@
 import { computed } from 'vue'
 import { paintedRoom } from '../art/painted'
 
-const props = defineProps<{ lights: boolean; dawn?: boolean }>()
+const props = defineProps<{
+  lights: boolean
+  dawn?: boolean
+  /** The light is about to change, so these pictures wait on the page and the change is instant. */
+  waiting?: string[]
+}>()
 const now = computed(() => (props.dawn ? 'house-dawn' : props.lights ? 'house' : 'house-dark'))
+const pictures = computed(() => [...new Set([now.value, ...(props.waiting ?? [])])])
 </script>
 
 <template>
   <div class="absolute inset-0 overflow-hidden bg-night" aria-hidden="true">
-    <!-- All three stay on the page, so the light goes on and off at once. -->
-    <img v-for="id in ['house', 'house-dark', 'house-dawn']" :key="id" :src="paintedRoom(id)" alt="" class="house absolute inset-0 size-full object-cover max-sm:object-[40%_50%]" :class="{ invisible: id !== now }" />
+    <img v-for="id in pictures" :key="id" :src="paintedRoom(id)" alt="" class="house absolute inset-0 size-full object-cover max-sm:object-[40%_50%]" :class="{ invisible: id !== now }" />
     <div class="haze animate-drift" />
     <div class="haze animate-drift [animation-direction:alternate-reverse] [animation-duration:26s]" />
   </div>
