@@ -1,7 +1,6 @@
 import type { Character, Mood } from '../levels/types'
-import { objectSvg, svgUrl } from './objects'
 
-/** The painted pictures, by file name. Anything not painted yet falls back to its drawing. */
+/** The painted pictures, by file name. */
 const names = (files: Record<string, string>) =>
   Object.fromEntries(Object.entries(files).map(([path, url]) => [path.split('/').at(-1)!.replace('.webp', ''), url])) as Record<string, string | undefined>
 
@@ -12,5 +11,8 @@ const OBJECTS = names(import.meta.glob<string>('../assets/objects/*.webp', { eag
 export const paintedPerson = (who: Character, mood: Mood) => PEOPLE[`${who.toLowerCase()}-${mood}`]
 export const MOODS: Mood[] = ['calm', 'nervous', 'angry', 'shocked', 'broken']
 export const paintedRoom = (id: string) => ROOMS[id]
-export const paintedObject = (id: string) => OBJECTS[id]
-export const objectUrl = (id: string) => OBJECTS[id] ?? svgUrl(objectSvg(id))
+export function objectUrl(id: string): string {
+  const url = OBJECTS[id]
+  if (!url) throw new Error(`No picture for "${id}"`)
+  return url
+}

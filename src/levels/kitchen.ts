@@ -34,14 +34,14 @@ export const KITCHEN: Level = {
       { id: 'matchbox', label: 'Box of matches', x: 950, y: 364, size: 40, angle: -8 },
       { id: 'gas-cylinder', label: 'It cooks, when it is full', x: 742, y: 484, size: 122, evidence: 'gas-cylinder' },
       { id: 'pure-water', label: 'Sachet of pure water', x: 52, y: 382, size: 54 },
-      { id: 'yam', label: 'Tuber of yam', x: 600, y: 672, size: 96, angle: 8 },
-      { id: 'broom', label: 'Broom', x: 1024, y: 500, size: 160, angle: 6 },
+      { id: 'yam', label: 'Tuber of yam', x: 600, y: 672, size: 104, angle: 34 },
+      { id: 'broom', label: 'Broom', x: 1022, y: 496, size: 168, angle: 122 },
       // Opens the footprints close-up, which is where the evidence is logged.
       { id: 'footprints', label: 'Somebody came in', x: 926, y: 606, size: 96, painted: true, also: [{ x: 1107, y: 560 }, { x: 704, y: 634 }, { x: 486, y: 613 }, { x: 328, y: 589 }] },
     ],
     decoys: [
       { id: 'onion', label: 'Onion', x: 322, y: 352, size: 42 },
-      { id: 'ladle', label: 'Ladle', x: 130, y: 392, size: 62, angle: 70 },
+      { id: 'ladle', label: 'Ladle', x: 130, y: 392, size: 66, angle: 48 },
       { id: 'tomato', label: 'Tomato', x: 366, y: 356, size: 36 },
       { id: 'candle', label: 'Candle', x: 704, y: 46, size: 50 },
       { id: 'mortar', label: 'Mortar and pestle', x: 262, y: 650, size: 112 },

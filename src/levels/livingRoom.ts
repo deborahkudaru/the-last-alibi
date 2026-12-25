@@ -33,7 +33,7 @@ export const LIVING_ROOM: Level = {
       { id: 'anonymous-letter', label: 'Nobody signed it', x: 408, y: 384, size: 60, angle: -14, evidence: 'anonymous-letter' },
       { id: 'chin-chin', label: 'Bowl of chin chin', x: 438, y: 446, size: 70 },
       { id: 'car-keys', label: 'Car keys', x: 790, y: 478, size: 46 },
-      { id: 'diary', label: 'Every appointment', x: 1062, y: 336, size: 52, evidence: 'diary' },
+      { id: 'diary', label: 'Every appointment', x: 1106, y: 408, size: 52, angle: -14, evidence: 'diary' },
       { id: 'newspaper', label: 'Newspaper', x: 618, y: 464, size: 66, angle: 8 },
       { id: 'reading-glasses', label: 'Reading glasses', x: 176, y: 478, size: 52, angle: -8 },
       { id: 'flask', label: 'Hot water flask', x: 870, y: 308, size: 68 },
