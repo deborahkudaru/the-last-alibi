@@ -31,11 +31,11 @@ const panel = ref<'notebook' | 'settings' | 'help' | null>(null)
   <ResultsStage v-else />
 
   <div class="fixed top-3 right-3 z-30 flex gap-2 short:top-1.5 short:right-1.5">
-    <button v-if="!['title', 'levels', 'board'].includes(caseStore.stage)" type="button" class="btn px-3! text-sm" @click="panel = 'notebook'">
+    <button v-if="!['title', 'levels', 'board'].includes(caseStore.stage)" type="button" class="btn rounded-full! px-4! text-base!" @click="panel = 'notebook'">
       Notebook ({{ caseStore.found.length }})
     </button>
-    <button type="button" class="btn px-3!" aria-label="Settings" @click="panel = 'settings'">
-      <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="6.5" /><circle cx="12" cy="12" r="2" /><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4M4.6 4.6l2.8 2.8M16.6 16.6l2.8 2.8M19.4 4.6l-2.8 2.8M7.4 16.6l-2.8 2.8" /></svg>
+    <button type="button" class="btn grid size-11 place-items-center rounded-full! p-0!" aria-label="Settings" title="Settings" @click="panel = 'settings'">
+      <svg viewBox="0 0 24 24" class="size-5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></svg>
     </button>
   </div>
 

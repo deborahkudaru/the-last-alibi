@@ -96,14 +96,14 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <main class="flex h-dvh flex-col items-center justify-center gap-4 bg-[radial-gradient(#1a2440,#060b13)] p-4 short:gap-2 short:p-2">
-    <div class="text-center max-sm:pt-10 short:flex short:items-baseline short:gap-3">
-      <h1 class="font-title text-3xl font-bold text-frost short:text-lg">Somebody tore this up</h1>
-      <p class="mt-1 short:text-sm">Drag the pieces back together.</p>
+  <main class="flex h-dvh flex-col items-center justify-center gap-4 bg-[radial-gradient(#1a2440,#080c12)] p-4 short:gap-2 short:p-2">
+    <div class="text-center max-sm:pt-10 short:flex short:min-h-11 short:w-full short:items-center short:gap-4 short:pr-52 short:pl-2 short:text-left">
+      <h1 class="font-display text-4xl text-frost max-sm:text-3xl short:text-xl short:whitespace-nowrap">Somebody tore this up</h1>
+      <p class="mt-1 short:mt-0 short:text-sm short:leading-tight">Drag the pieces back together.</p>
     </div>
     <svg
       viewBox="0 0 960 540"
-      class="w-[min(60rem,100%,calc((100dvh-13rem)*16/9))] touch-none border-4 border-edge select-none short:w-[calc((100dvh-6.5rem)*16/9)]"
+      class="w-[min(60rem,100%,calc((100dvh-13rem)*16/9))] touch-none rounded-[3px] border border-edge select-none short:w-[calc((100dvh-6.5rem)*16/9)]"
       role="img"
       :aria-label="`A torn page. ${placed} of ${pieces.length} pieces in place.`"
       @pointermove="drag"
@@ -134,7 +134,7 @@ onBeforeUnmount(() => clearTimeout(timer))
         >
           <path v-if="!pieces[i]!.placed" :d="SHAPES[i]!.path" fill="#000" opacity=".4" transform="translate(5 8)" />
           <g :clip-path="`url(#piece-${i})`"><use href="#page" /></g>
-          <path :d="SHAPES[i]!.path" fill="none" :stroke="i === held ? '#9bd0f5' : '#fff'" :stroke-width="i === held ? 4 : 1.5" />
+          <path :d="SHAPES[i]!.path" fill="none" :stroke="i === held ? '#b5cfe2' : '#fff'" :stroke-width="i === held ? 4 : 1.5" />
         </g>
       </g>
     </svg>

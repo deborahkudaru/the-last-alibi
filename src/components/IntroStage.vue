@@ -36,9 +36,9 @@ function next() {
     <h1 class="sr-only">{{ caseStore.level.title }}</h1>
     <img v-if="backdrop" :src="backdrop" alt="" class="absolute inset-0 size-full scale-105 object-cover blur-[3px] brightness-60" />
     <HouseScene v-else :lights="lights && !dawn" :dawn="dawn" />
-    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,#060b13dd)]" :class="{ 'opacity-30': dawn }" />
+    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,#080c12dd)]" :class="{ 'opacity-30': dawn }" />
     <button type="button" class="absolute inset-0 flex w-full cursor-pointer items-end justify-center p-6 focus-visible:-outline-offset-8 sm:p-14 short:p-6" @click="next">
-      <span class="w-full max-w-3xl bg-night/88 p-5 text-left font-title text-2xl leading-snug max-sm:text-xl short:text-xl">
+      <span class="w-full max-w-3xl rounded-[3px] border border-frost/25 bg-night/88 p-5 text-left font-title text-2xl leading-snug max-sm:text-xl short:text-xl">
         <span aria-hidden="true" class="block min-h-[5.6em] sm:min-h-[2.8em]">{{ shown }}</span>
         <span class="sr-only" aria-live="polite">{{ line.text }}</span>
         <span class="mt-2 block font-sans text-sm text-frost">{{ done ? 'Tap to continue' : 'Tap to skip' }}</span>

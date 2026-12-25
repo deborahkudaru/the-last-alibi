@@ -116,7 +116,7 @@ onBeforeUnmount(() => {
 <template>
   <main class="flex h-dvh flex-col overflow-hidden bg-black">
     <header class="z-20 flex h-17 shrink-0 items-center justify-between gap-3 bg-black pr-18 pl-5 short:h-13 short:pr-16">
-      <h1 class="font-title text-2xl font-bold whitespace-nowrap max-sm:text-xl short:text-xl">The suspects</h1>
+      <h1 class="font-display text-3xl whitespace-nowrap max-sm:text-2xl short:text-2xl">The suspects</h1>
       <button type="button" class="btn px-4! whitespace-nowrap max-sm:px-3!" @click="caseStore.go('board')">Your board</button>
     </header>
 
@@ -131,8 +131,8 @@ onBeforeUnmount(() => {
       <!-- The lamp swings hard whenever the line moves. -->
       <svg :key="`lamp-${shown}`" viewBox="0 0 600 640" preserveAspectRatio="xMidYMin meet" class="absolute top-0 left-1/2 h-full -translate-x-1/2 overflow-visible" aria-hidden="true">
         <defs>
-          <linearGradient id="cone" x2="0" y2="1"><stop stop-color="#d9eeff" stop-opacity=".66" /><stop offset=".6" stop-color="#9bd0f5" stop-opacity=".2" /><stop offset="1" stop-color="#9bd0f5" stop-opacity="0" /></linearGradient>
-          <radialGradient id="bulb"><stop stop-color="#fff" /><stop offset=".3" stop-color="#d9eeff" stop-opacity=".6" /><stop offset="1" stop-color="#9bd0f5" stop-opacity="0" /></radialGradient>
+          <linearGradient id="cone" x2="0" y2="1"><stop stop-color="#e6eff5" stop-opacity=".66" /><stop offset=".6" stop-color="#b5cfe2" stop-opacity=".2" /><stop offset="1" stop-color="#b5cfe2" stop-opacity="0" /></linearGradient>
+          <radialGradient id="bulb"><stop stop-color="#fff" /><stop offset=".3" stop-color="#e6eff5" stop-opacity=".6" /><stop offset="1" stop-color="#b5cfe2" stop-opacity="0" /></radialGradient>
         </defs>
         <g class="origin-top animate-swing">
           <g v-if="unlocked" class="switch-on"><path d="M262 40h76l230 600H32z" fill="url(#cone)" /><circle cx="300" cy="42" r="58" fill="url(#bulb)" /></g>
@@ -157,10 +157,10 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- Kept apart from the people, so words never cover anybody. -->
-      <div :key="`words-${shown}`" class="relative z-10 flex shrink-0 flex-col items-center gap-2 border-t-4 border-edge bg-black px-5 pt-4 pb-3 text-center short:gap-0.5 short:pt-1.5 short:pb-1" aria-live="polite">
-        <h2 :class="shot.who ? 'sr-only' : 'animate-curtain font-title text-5xl leading-tight font-bold max-sm:text-4xl short:text-2xl'">{{ shot.title }}</h2>
-        <p class="animate-curtain text-lg text-frost [animation-delay:.45s] short:text-base">{{ shot.under }}</p>
-        <p class="max-w-[52ch] animate-curtain text-balance font-title text-2xl leading-snug [animation-delay:.55s] max-sm:text-xl short:text-lg short:leading-tight">
+      <div :key="`words-${shown}`" class="relative z-10 flex shrink-0 flex-col items-center gap-2 border-t border-edge bg-black px-5 pt-4 pb-3 text-center short:grid short:grid-cols-[auto_auto] short:justify-center short:gap-x-8 short:gap-y-0 short:py-1.5" aria-live="polite">
+        <h2 :class="shot.who ? 'sr-only' : 'animate-curtain font-display text-5xl leading-tight max-sm:text-4xl short:col-start-1 short:text-2xl'">{{ shot.title }}</h2>
+        <p class="animate-curtain text-lg text-frost [animation-delay:.45s] short:col-start-1 short:text-base short:leading-tight">{{ shot.under }}</p>
+        <p class="max-w-[52ch] animate-curtain text-balance font-title text-2xl leading-snug [animation-delay:.55s] max-sm:text-xl short:col-start-1 short:text-lg short:leading-tight">
           <q v-if="lie" class="struck">{{ lie }}</q>
           <template v-else-if="best && shot.level.accusation?.finale">You have found {{ caseStore.endings.length }} of 3 endings.</template>
           <template v-else-if="best">{{ shot.level.ending.question }}</template>
@@ -168,7 +168,7 @@ onBeforeUnmount(() => {
           <template v-else-if="shot.who">Nobody has questioned {{ shot.who }} yet.</template>
           <template v-else>You are not ready to accuse anybody.</template>
         </p>
-        <div class="mt-1 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 short:mt-0">
+        <div class="mt-1 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 short:col-start-2 short:row-span-3 short:row-start-1 short:mt-0 short:flex-col short:gap-y-1">
           <button v-if="unlocked" type="button" class="btn px-6! text-lg short:text-base" :class="{ 'btn-main': !best }" @click="start(shot.level)">{{ startLabel }}</button>
           <button v-else-if="caseStore.nextUp" type="button" class="btn" @click="show(nextIndex)">{{ firstLabel }}</button>
           <span v-if="best" class="flex items-center gap-3"><StarRow :earned="earned" /> Best score {{ best }}</span>
@@ -185,7 +185,7 @@ onBeforeUnmount(() => {
         <li v-for="(s, i) in shots" :key="s.tab">
           <button
             type="button"
-            class="min-h-13 cursor-pointer border-t-4 px-4 font-title text-lg font-bold transition-colors hover:text-frost max-sm:px-1 max-sm:text-[13px] short:min-h-9 short:text-base"
+            class="min-h-13 cursor-pointer border-t-2 px-4 font-title text-lg font-bold transition-colors hover:text-frost max-sm:px-1 max-sm:text-[13px] short:min-h-9 short:text-base"
             :class="shown === i ? 'border-frost text-frost' : 'border-transparent text-paper/85'"
             :aria-current="shown === i"
             @click="show(i)"
@@ -225,7 +225,7 @@ onBeforeUnmount(() => {
 .lit { animation: hold-dark 0.35s step-end; }
 .dim { filter: brightness(0.3); }
 .waiting { filter: brightness(0.7); }
-.silhouette { filter: brightness(0) drop-shadow(0 0 2px #9bd0f5cc); }
+.silhouette { filter: brightness(0) drop-shadow(0 0 2px #b5cfe2cc); }
 .switch-on { animation: hold-off 0.35s step-end; }
 @keyframes hold-dark { from { filter: brightness(0.12); } }
 @keyframes hold-off { from { visibility: hidden; } }

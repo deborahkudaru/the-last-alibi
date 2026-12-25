@@ -97,11 +97,11 @@ function wipe(event: PointerEvent) {
 
 <template>
   <main class="flex h-dvh flex-col items-center justify-center gap-4 bg-[radial-gradient(#1f283a,#070a12)] p-4 short:gap-2 short:p-2">
-    <div class="text-center max-sm:pt-10 short:flex short:items-baseline short:gap-3">
-      <h1 class="font-title text-3xl font-bold text-frost short:text-lg">Something heavy stood here</h1>
-      <p class="mt-1 short:text-sm">Dust settles on everything in harmattan. Wipe the brass plaque clean.</p>
+    <div class="text-center max-sm:pt-10 short:flex short:min-h-11 short:w-full short:items-center short:gap-4 short:pr-52 short:pl-2 short:text-left">
+      <h1 class="font-display text-4xl text-frost max-sm:text-3xl short:text-xl short:whitespace-nowrap">Something heavy stood here</h1>
+      <p class="mt-1 short:mt-0 short:text-sm short:leading-tight">Dust settles on everything in harmattan. Wipe the brass plaque clean.</p>
     </div>
-    <div class="relative aspect-video w-[min(60rem,100%,calc((100dvh-13rem)*16/9))] overflow-hidden border-4 border-edge short:w-[calc((100dvh-6.5rem)*16/9)]">
+    <div class="relative aspect-video w-[min(60rem,100%,calc((100dvh-13rem)*16/9))] overflow-hidden rounded-[3px] border border-edge short:w-[calc((100dvh-6.5rem)*16/9)]">
       <svg viewBox="0 0 960 540" class="absolute inset-0 size-full" role="img" aria-label="A shelf with a clean, six-sided patch in the dust and a brass plaque below it">
         <defs><linearGradient id="brass" x2="1" y2="1"><stop stop-color="#92c5ff" /><stop offset=".5" stop-color="#688ab5" /><stop offset="1" stop-color="#8bbbf7" /></linearGradient></defs>
         <path d="M0 0h960v540H0z" fill="#131724" />

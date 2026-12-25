@@ -177,7 +177,7 @@ onBeforeUnmount(() => {
       </p>
     </div>
 
-    <section aria-label="Search list" class="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 border-t-2 border-edge bg-panel px-4 py-2 short:w-52 short:flex-col short:flex-nowrap short:items-stretch short:justify-between short:border-t-0 short:border-l-2 short:pt-14">
+    <section aria-label="Search list" class="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 border-t border-edge bg-panel px-4 py-2 short:w-52 short:flex-col short:flex-nowrap short:items-stretch short:justify-between short:border-t-0 short:border-l-2 short:pt-14">
       <div class="flex gap-5 tabular-nums short:justify-between short:gap-2 short:text-sm">
         <p><span class="block text-xs text-paper/80 short:hidden">Score</span><b class="text-xl text-frost short:text-base">{{ hud.score }}</b></p>
         <p><span class="block text-xs text-paper/80 short:hidden">Bonus time</span><b class="text-xl short:text-base" :class="hud.left < 30 ? 'text-[#ff9b85]' : ''">{{ Math.floor(hud.left / 60) }}:{{ String(hud.left % 60).padStart(2, '0') }}</b></p>

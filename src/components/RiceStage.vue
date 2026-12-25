@@ -49,14 +49,14 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <main class="flex h-dvh flex-col items-center justify-center gap-4 bg-[radial-gradient(#1b2c3b,#060b13)] p-4 short:gap-2 short:p-2">
-    <div class="text-center max-sm:pt-10 short:flex short:items-baseline short:gap-3">
-      <h1 class="font-title text-3xl font-bold text-frost short:text-lg">Back in the kitchen</h1>
-      <p class="mt-1 short:text-sm" aria-live="polite">{{ message }}</p>
+  <main class="flex h-dvh flex-col items-center justify-center gap-4 bg-[radial-gradient(#1b2c3b,#080c12)] p-4 short:gap-2 short:p-2">
+    <div class="text-center max-sm:pt-10 short:flex short:min-h-11 short:w-full short:items-center short:gap-4 short:pr-52 short:pl-2 short:text-left">
+      <h1 class="font-display text-4xl text-frost max-sm:text-3xl short:text-xl short:whitespace-nowrap">Back in the kitchen</h1>
+      <p class="mt-1 short:mt-0 short:text-sm short:leading-tight" aria-live="polite">{{ message }}</p>
     </div>
     <svg
       viewBox="0 0 960 540"
-      class="w-[min(60rem,100%,calc((100dvh-13rem)*16/9))] cursor-grab touch-none border-4 border-edge select-none active:cursor-grabbing short:w-[calc((100dvh-6.5rem)*16/9)]"
+      class="w-[min(60rem,100%,calc((100dvh-13rem)*16/9))] cursor-grab touch-none rounded-[3px] border border-edge select-none active:cursor-grabbing short:w-[calc((100dvh-6.5rem)*16/9)]"
       role="img"
       aria-label="An open sack of rice, seen from above."
       @pointerdown="dig"

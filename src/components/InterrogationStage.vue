@@ -175,11 +175,11 @@ onBeforeUnmount(() => clearTimeout(slamTimer))
 
     <div class="absolute top-3 left-3 bg-night/75 px-2.5 pt-0.5 pb-2 short:top-1.5" role="img" :aria-label="`Trust: ${trust} of ${TRUST}`">
       <p class="font-title text-lg">Trust</p>
-      <div class="mt-1 flex gap-1.5"><i v-for="n in TRUST" :key="n" class="h-3 w-10 border-2 border-frost transition-colors" :class="n <= trust ? 'bg-frost' : 'bg-night'" /></div>
+      <div class="mt-1 flex gap-1.5"><i v-for="n in TRUST" :key="n" class="h-3 w-10 rounded-[3px] border border-frost transition-colors" :class="n <= trust ? 'bg-frost' : 'bg-night'" /></div>
     </div>
 
     <section class="absolute inset-x-0 bottom-0 mx-auto w-full max-w-5xl p-4 short:p-2">
-      <button type="button" class="block w-full cursor-pointer border-2 border-edge bg-night/92 p-4 pt-3 text-left short:p-2.5" @click="next">
+      <button type="button" class="block w-full cursor-pointer rounded-[3px] border border-edge bg-night/92 p-4 pt-3 text-left short:p-2.5" @click="next">
         <span class="font-title text-lg font-bold" :class="line.who === 'You' ? 'text-paper' : 'text-frost'">{{ line.who }}</span>
         <span aria-hidden="true" class="mt-1 block min-h-[2.8em] font-title text-2xl leading-snug max-sm:min-h-[5.6em] max-sm:text-xl short:text-lg" :class="{ italic: inTestimony }">{{ shown }}</span>
         <span class="sr-only" aria-live="polite">{{ line.text }}</span>
@@ -222,7 +222,7 @@ onBeforeUnmount(() => clearTimeout(slamTimer))
       <p class="border-l-4 border-frost pl-3 font-title text-lg italic">{{ statement?.text }}</p>
       <ul class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
         <li v-for="item in caseStore.notebook" :key="item.id">
-          <button type="button" class="flex size-full cursor-pointer flex-col items-center gap-2 border-2 border-edge bg-night p-2 text-center transition-colors hover:border-frost" @click="present(item.id)">
+          <button type="button" class="flex size-full cursor-pointer flex-col items-center gap-2 rounded-[3px] border border-edge bg-night p-2 text-center transition-colors hover:border-frost" @click="present(item.id)">
             <EvidenceArt :id="item.id" class="size-20 short:size-14" />
             <b class="font-title leading-tight">{{ item.name }}</b>
           </button>
@@ -241,7 +241,7 @@ onBeforeUnmount(() => clearTimeout(slamTimer))
 @reference '../style.css';
 
 .choice {
-  @apply min-h-11 cursor-pointer border-2 border-edge bg-night/92 px-3 py-1.5 text-left font-title text-lg leading-tight transition-colors hover:border-frost hover:bg-panel disabled:cursor-default disabled:text-paper/55 disabled:hover:border-edge max-sm:text-base short:text-base;
+  @apply min-h-11 cursor-pointer rounded-[3px] border border-edge bg-night/92 px-3 py-1.5 text-left font-title text-lg leading-tight transition-colors hover:border-frost hover:bg-panel disabled:cursor-default disabled:text-paper/55 disabled:hover:border-edge max-sm:text-base short:text-base;
   b { @apply block font-sans text-sm font-bold text-frost max-sm:inline short:inline; }
 }
 </style>

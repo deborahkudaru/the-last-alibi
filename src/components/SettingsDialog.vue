@@ -46,7 +46,7 @@ function restart() {
       <fieldset class="grid grid-cols-[1fr_1.4fr] items-center gap-4">
         <legend class="float-left">Text speed</legend>
         <div class="flex">
-          <label v-for="speed in SPEEDS" :key="speed.value" class="flex min-h-11 flex-1 cursor-pointer items-center justify-center border-2 border-edge px-2 has-checked:border-frost has-checked:bg-frost has-checked:font-bold has-checked:text-night has-focus-visible:outline-3 has-focus-visible:outline-paper">
+          <label v-for="speed in SPEEDS" :key="speed.value" class="flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-[3px] border border-edge px-2 has-checked:border-frost has-checked:bg-frost has-checked:font-bold has-checked:text-night has-focus-visible:outline-3 has-focus-visible:outline-paper">
             <input v-model="settings.textSpeed" type="radio" name="text-speed" :value="speed.value" class="sr-only" />{{ speed.label }}
           </label>
         </div>
@@ -54,7 +54,7 @@ function restart() {
       <label class="flex min-h-9 cursor-pointer items-center justify-between gap-4">
         Screen shake <input v-model="settings.shake" type="checkbox" class="size-6 accent-frost" />
       </label>
-      <div class="flex flex-wrap items-center gap-3 border-t-2 border-edge pt-4 short:pt-2">
+      <div class="flex flex-wrap items-center gap-3 border-t border-edge pt-4 short:pt-2">
         <template v-if="confirming">
           <p class="basis-full">This erases your evidence, scores, board and unlocked suspects. Start from the beginning?</p>
           <button type="button" class="btn" @click="restart">Yes, erase it</button>

@@ -7,5 +7,5 @@ const url = computed(() => objectUrl(props.id))
 </script>
 
 <template>
-  <img :src="url" alt="" class="border border-edge bg-[radial-gradient(circle,#3d506e,#181e2d)] p-2" />
+  <img :src="url" alt="" class="border border-edge rounded-[3px] bg-[radial-gradient(circle,#46535f,#141a21)] p-2" />
 </template>

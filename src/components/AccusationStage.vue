@@ -165,14 +165,14 @@ const groups = computed(() =>
   <main class="relative h-dvh overflow-hidden bg-[radial-gradient(ellipse_at_50%_20%,#2c4d6b_0%,#101f30_45%,#04080e_85%)]">
     <section v-if="phase === 'who'" class="flex h-full flex-col items-center justify-center gap-6 overflow-y-auto p-5 max-sm:pt-18 short:gap-2 short:pt-3">
       <div class="text-center">
-        <h1 class="font-title text-5xl font-bold max-sm:text-3xl short:text-2xl">{{ script.prompt?.title ?? 'Who killed Victor Pam?' }}</h1>
+        <h1 class="font-display text-5xl max-sm:text-3xl short:text-2xl">{{ script.prompt?.title ?? 'Who killed Victor Pam?' }}</h1>
         <p class="mt-2 text-lg text-frost short:mt-0 short:text-base">{{ script.prompt?.text ?? 'Everybody is in the living room. Point at one of them.' }}</p>
       </div>
       <ul class="grid w-full gap-4 short:max-w-3xl short:gap-2" :class="choices.length > 3 ? 'max-w-6xl grid-cols-4 max-sm:grid-cols-2' : 'max-w-4xl grid-cols-3 max-sm:gap-2'">
         <li v-for="who in choices" :key="who">
           <button
             type="button"
-            class="group w-full cursor-pointer border-2 border-edge bg-night text-center transition-[transform,border-color] duration-200 hover:not-disabled:-translate-y-2 hover:not-disabled:border-blood disabled:cursor-default"
+            class="group w-full cursor-pointer rounded-[3px] border border-edge bg-night text-center transition-[transform,border-color] duration-200 hover:not-disabled:-translate-y-2 hover:not-disabled:border-blood disabled:cursor-default"
             :disabled="cleared.includes(who)"
             @click="point(who)"
           >
@@ -193,10 +193,10 @@ const groups = computed(() =>
       </div>
       <div class="absolute top-3 left-3 bg-night/75 px-2.5 pt-0.5 pb-2 short:top-1.5" role="img" :aria-label="`${proven} of ${script.questions.length} things proven`">
         <p class="font-title text-lg">Proven</p>
-        <div class="mt-1 flex gap-1.5"><i v-for="(_, i) in script.questions" :key="i" class="h-3 w-8 border-2 border-frost max-sm:w-5" :class="answers[i] ? 'bg-frost' : answers[i] === false ? 'bg-blood' : 'bg-night'" /></div>
+        <div class="mt-1 flex gap-1.5"><i v-for="(_, i) in script.questions" :key="i" class="h-3 w-8 rounded-[3px] border border-frost max-sm:w-5" :class="answers[i] ? 'bg-frost' : answers[i] === false ? 'bg-blood' : 'bg-night'" /></div>
       </div>
       <section class="absolute inset-x-0 bottom-0 mx-auto w-full max-w-5xl p-4 short:p-2">
-        <button type="button" class="block w-full cursor-pointer border-2 border-edge bg-night/92 p-4 pt-3 text-left short:p-2.5" @click="next">
+        <button type="button" class="block w-full cursor-pointer rounded-[3px] border border-edge bg-night/92 p-4 pt-3 text-left short:p-2.5" @click="next">
           <span class="font-title text-lg font-bold" :class="line?.who === 'You' ? 'text-paper' : 'text-frost'">{{ line?.who }}</span>
           <span aria-hidden="true" class="mt-1 block min-h-[2.8em] font-title text-2xl leading-snug max-sm:min-h-[5.6em] max-sm:text-xl short:text-lg" :class="{ italic: phase === 'prove' }">{{ shown }}</span>
           <span class="sr-only" aria-live="polite">{{ line?.text }}</span>
@@ -219,7 +219,7 @@ const groups = computed(() =>
         <h3 class="mt-4 mb-2 font-bold text-frost">{{ group.title }}</h3>
         <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <li v-for="item in group.items" :key="item.id">
-            <button type="button" class="flex size-full cursor-pointer flex-col items-center gap-2 border-2 border-edge bg-night p-2 text-center transition-colors hover:border-frost" @click="present(item.id)">
+            <button type="button" class="flex size-full cursor-pointer flex-col items-center gap-2 rounded-[3px] border border-edge bg-night p-2 text-center transition-colors hover:border-frost" @click="present(item.id)">
               <EvidenceArt :id="item.id" class="size-20 short:size-14" />
               <b class="font-title leading-tight">{{ item.name }}</b>
             </button>

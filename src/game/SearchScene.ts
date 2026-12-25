@@ -367,7 +367,7 @@ export class SearchScene extends Phaser.Scene {
   private popup(x: number, y: number, text: string, color: string, size: number) {
     const label = this.add
       .text(Phaser.Math.Clamp(x, 110, SCENE.width - 110), Math.max(y, 60), text, {
-        fontFamily: 'Georgia, serif', fontStyle: 'bold', fontSize: size, color, stroke: '#050a12', strokeThickness: 7,
+        fontFamily: 'Alegreya, Georgia, serif', fontStyle: 'bold', fontSize: size, color, stroke: '#050a12', strokeThickness: 7,
       })
       .setOrigin(0.5)
       .setDepth(80)

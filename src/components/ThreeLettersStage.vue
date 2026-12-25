@@ -66,14 +66,14 @@ function finish() {
 </script>
 
 <template>
-  <main class="flex h-dvh flex-col items-center justify-center gap-4 bg-[radial-gradient(#1a2744,#060b13)] p-4 short:gap-2 short:p-2">
-    <div class="text-center max-sm:pt-10 short:flex short:items-baseline short:gap-3">
-      <h1 class="font-title text-3xl font-bold text-frost short:text-lg">Three letters</h1>
-      <p class="mt-1 short:text-sm" aria-live="polite">{{ message }}</p>
+  <main class="flex h-dvh flex-col items-center justify-center gap-4 bg-[radial-gradient(#1a2744,#080c12)] p-4 short:gap-2 short:p-2">
+    <div class="text-center max-sm:pt-10 short:flex short:min-h-11 short:w-full short:items-center short:gap-4 short:pr-52 short:pl-2 short:text-left">
+      <h1 class="font-display text-4xl text-frost max-sm:text-3xl short:text-xl short:whitespace-nowrap">Three letters</h1>
+      <p class="mt-1 short:mt-0 short:text-sm short:leading-tight" aria-live="polite">{{ message }}</p>
     </div>
     <svg
       viewBox="0 0 960 540"
-      class="w-[min(60rem,100%,calc((100dvh-13rem)*16/9))] touch-none border-4 border-edge select-none short:w-[calc((100dvh-6.5rem)*16/9)]"
+      class="w-[min(60rem,100%,calc((100dvh-13rem)*16/9))] touch-none rounded-[3px] border border-edge select-none short:w-[calc((100dvh-6.5rem)*16/9)]"
       role="img"
       :aria-label="`${placed} of 2 pages lined up with Joshua's letter.`"
       @pointermove="drag"
@@ -82,7 +82,7 @@ function finish() {
       @pointercancel="drop"
     >
       <defs>
-        <radialGradient id="glow"><stop stop-color="#fff" /><stop offset=".45" stop-color="#cfe8ff" stop-opacity=".75" /><stop offset="1" stop-color="#9bd0f5" stop-opacity="0" /></radialGradient>
+        <radialGradient id="glow"><stop stop-color="#fff" /><stop offset=".45" stop-color="#cfe8ff" stop-opacity=".75" /><stop offset="1" stop-color="#b5cfe2" stop-opacity="0" /></radialGradient>
         <linearGradient id="grey-streak"><stop stop-color="#3a4654" stop-opacity="0" /><stop offset=".5" stop-color="#3a4654" stop-opacity=".6" /><stop offset="1" stop-color="#3a4654" stop-opacity="0" /></linearGradient>
         <g id="marks"><path d="M20 0h12v330H20z" fill="url(#grey-streak)" /><path d="M196 286q6-16 24-14 20 2 16 14-4 12-22 10-16 0-18-10z" fill="#3a4654" opacity=".4" /></g>
       </defs>
@@ -101,7 +101,7 @@ function finish() {
           @pointerdown.prevent="grab($event, i)"
         >
           <path v-if="!sheets[i]!.placed" :d="`M6 9h${PAGE.w}v${PAGE.h}H6z`" fill="#000" opacity=".4" />
-          <path :d="`M0 0h${PAGE.w}v${PAGE.h}H0z`" fill="#eaf2f9" :opacity="sheets[i]!.placed || i === held ? 0.55 : 1" :stroke="i === held ? '#9bd0f5' : '#b9cbdd'" stroke-width="3" />
+          <path :d="`M0 0h${PAGE.w}v${PAGE.h}H0z`" fill="#eaf2f9" :opacity="sheets[i]!.placed || i === held ? 0.55 : 1" :stroke="i === held ? '#b5cfe2' : '#b9cbdd'" stroke-width="3" />
           <text x="46" :y="i ? 172 : 168" :font-family="i ? 'Georgia, serif' : 'Courier New, monospace'" font-weight="bold" font-size="18" fill="#1b2733" :opacity="sheets[i]!.placed ? 0.5 : 1"><tspan v-for="(t, n) in letter.lines" :key="n" x="46" :y="(i ? 172 : 168) + n * 25">{{ t }}</tspan></text>
           <use href="#marks" />
           <text v-if="!sheets[i]!.placed" x="125" y="-14" text-anchor="middle" font-size="18" font-weight="bold" fill="#e8f1f9">{{ letter.name }}</text>
