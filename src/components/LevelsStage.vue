@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { svgUrl } from '../art/objects'
 import { sfx } from '../audio/sound'
 import { PEOPLE } from '../data/board'
 import { ENDING_STARS, stars } from '../game/searchRound'
@@ -66,7 +65,7 @@ const people = computed(() =>
   }),
 )
 
-const pictures = levels.map(({ search }) => search.painting?.url ?? svgUrl(search.art!(1280, 720)))
+const pictures = levels.map(({ search }) => search.painting.url)
 
 function show(index: number) {
   if (leaving.value || index === shown.value || !shots.value[index]) return

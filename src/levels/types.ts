@@ -11,6 +11,8 @@ export interface Target {
   angle?: number
   /** Already painted into the background, so there is no separate picture to draw. */
   painted?: boolean
+  /** Other places in the painting that count as the same thing. */
+  also?: { x: number; y: number }[]
   evidence?: EvidenceId
 }
 
@@ -29,10 +31,14 @@ export interface Blackout {
 }
 
 export interface SearchScene {
-  /** The room as an SVG, until it has been painted. */
-  art?: (width: number, height: number) => string
   /** The painted room, what is behind the suspect in it, and where its moonlight comes from. Its objects are painted too. */
-  painting?: { url: string; talk: string; moon: { x: number; y: number } }
+  painting: {
+    url: string
+    talk: string
+    moon?: { x: number; y: number }
+    /** The colour of the lamp, if it is not a warm bulb. */
+    lamp?: number
+  }
   targets: Target[]
   /** Never on the list. They keep the room cluttered. */
   decoys: Target[]

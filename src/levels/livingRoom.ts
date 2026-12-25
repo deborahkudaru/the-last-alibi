@@ -1,4 +1,4 @@
-import { livingRoomSvg } from '../art/livingRoom'
+import { paintedRoom } from '../art/painted'
 import type { Level } from './types'
 
 export const LIVING_ROOM: Level = {
@@ -16,8 +16,8 @@ export const LIVING_ROOM: Level = {
     ],
   },
   search: {
-    art: livingRoomSvg,
-    light: { x: 866, y: 236 },
+    painting: { url: paintedRoom('living-room')!, talk: paintedRoom('living-room-talk')!, moon: { x: 809, y: 136 } },
+    light: { x: 143, y: 258 },
     blackout: {
       kind: 'tidy',
       from: 3,
@@ -26,26 +26,26 @@ export const LIVING_ROOM: Level = {
       endText: 'You ask Abigail to stop helping.',
     },
     targets: [
-      { id: 'remote', label: 'TV remote', x: 524, y: 640, size: 56, angle: -12 },
-      { id: 'talking-drum', label: 'Talking drum', x: 335, y: 640, size: 106 },
-      { id: 'old-photo', label: 'Three men, long ago', x: 772, y: 167, size: 74, evidence: 'old-photo' },
-      { id: 'whot', label: 'Whot cards', x: 706, y: 630, size: 60 },
-      { id: 'anonymous-letter', label: 'Nobody signed it', x: 472, y: 404, size: 62, angle: -14, evidence: 'anonymous-letter' },
-      { id: 'chin-chin', label: 'Bowl of chin chin', x: 614, y: 614, size: 78 },
-      { id: 'car-keys', label: 'Car keys', x: 446, y: 640, size: 50 },
-      { id: 'diary', label: 'Every appointment', x: 978, y: 416, size: 64, evidence: 'diary' },
-      { id: 'newspaper', label: 'Newspaper', x: 794, y: 636, size: 78, angle: 8 },
-      { id: 'reading-glasses', label: 'Reading glasses', x: 172, y: 512, size: 58, angle: -8 },
-      { id: 'flask', label: 'Hot water flask', x: 846, y: 162, size: 82 },
+      { id: 'remote', label: 'TV remote', x: 342, y: 462, size: 48, angle: -12 },
+      { id: 'talking-drum', label: 'Talking drum', x: 560, y: 628, size: 96 },
+      { id: 'old-photo', label: 'Three men, long ago', x: 190, y: 60, size: 70, evidence: 'old-photo' },
+      { id: 'whot', label: 'Whot cards', x: 532, y: 460, size: 56 },
+      { id: 'anonymous-letter', label: 'Nobody signed it', x: 408, y: 384, size: 60, angle: -14, evidence: 'anonymous-letter' },
+      { id: 'chin-chin', label: 'Bowl of chin chin', x: 438, y: 446, size: 70 },
+      { id: 'car-keys', label: 'Car keys', x: 790, y: 478, size: 46 },
+      { id: 'diary', label: 'Every appointment', x: 1062, y: 336, size: 52, evidence: 'diary' },
+      { id: 'newspaper', label: 'Newspaper', x: 618, y: 464, size: 66, angle: 8 },
+      { id: 'reading-glasses', label: 'Reading glasses', x: 176, y: 478, size: 52, angle: -8 },
+      { id: 'flask', label: 'Hot water flask', x: 870, y: 308, size: 68 },
       // Opens the page comparison, which is where the evidence is logged.
-      { id: 'printer', label: 'It leaves a mark', x: 1120, y: 398, size: 130, painted: true },
+      { id: 'printer', label: 'It leaves a mark', x: 1160, y: 312, size: 116, painted: true },
     ],
     decoys: [
-      { id: 'candle', label: 'Candle', x: 914, y: 174, size: 58 },
-      { id: 'calabash', label: 'Calabash', x: 204, y: 324, size: 58 },
-      { id: 'torch', label: 'Torch', x: 965, y: 662, size: 76, angle: -18 },
-      { id: 'padlock', label: 'Padlock', x: 1222, y: 424, size: 46 },
-      { id: 'wristwatch', label: 'Wristwatch', x: 700, y: 446, size: 42, angle: 40 },
+      { id: 'candle', label: 'Candle', x: 187, y: 352, size: 50 },
+      { id: 'calabash', label: 'Calabash', x: 1062, y: 640, size: 58 },
+      { id: 'torch', label: 'Torch', x: 330, y: 676, size: 72, angle: -18 },
+      { id: 'padlock', label: 'Padlock', x: 1230, y: 352, size: 40 },
+      { id: 'wristwatch', label: 'Wristwatch', x: 676, y: 682, size: 40, angle: 40 },
     ],
   },
   closeUp: { kind: 'compare', evidence: 'printer-match' },

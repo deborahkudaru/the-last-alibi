@@ -12,7 +12,5 @@ const OBJECTS = names(import.meta.glob<string>('../assets/objects/*.webp', { eag
 export const paintedPerson = (who: Character, mood: Mood) => PEOPLE[`${who.toLowerCase()}-${mood}`]
 export const MOODS: Mood[] = ['calm', 'nervous', 'angry', 'shocked', 'broken']
 export const paintedRoom = (id: string) => ROOMS[id]
-/** Behind people whose own room has not been painted yet. */
-export const ANY_ROOM = ROOMS['study-talk']!
 export const paintedObject = (id: string) => OBJECTS[id]
 export const objectUrl = (id: string) => OBJECTS[id] ?? svgUrl(objectSvg(id))

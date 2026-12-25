@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
-import { ANY_ROOM } from '../art/painted'
 import { sfx } from '../audio/sound'
 import type { EvidenceId } from '../data/evidence'
 import type { Bluff, Character, Line, Mood } from '../levels/types'
@@ -14,7 +13,7 @@ import { useTypewriter } from './useTypewriter'
 const TRUST = 3
 const caseStore = useCaseStore()
 const script = caseStore.level.interrogation!
-const backdrop = caseStore.level.search.painting?.talk ?? ANY_ROOM
+const backdrop = caseStore.level.search.painting.talk
 
 const briefed = ref(false)
 const phase = ref<'opening' | 'testimony' | 'breakdown'>('opening')

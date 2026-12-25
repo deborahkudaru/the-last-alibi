@@ -1,4 +1,4 @@
-import { abigailsRoomSvg } from '../art/abigailsRoom'
+import { paintedRoom } from '../art/painted'
 import type { Level } from './types'
 
 /** The last chapter. Check every line against docs/case-bible.md. */
@@ -18,8 +18,8 @@ export const FINALE: Level = {
     ],
   },
   search: {
-    art: abigailsRoomSvg,
-    light: { x: 926, y: 356 },
+    painting: { url: paintedRoom('abigails-room')!, talk: paintedRoom('abigails-room-talk')!, moon: { x: 806, y: 190 } },
+    light: { x: 507, y: 262 },
     blackout: {
       kind: 'footsteps',
       from: 3,
@@ -28,26 +28,26 @@ export const FINALE: Level = {
       endText: 'The footsteps go away for good.',
     },
     targets: [
-      { id: 'alarm-clock', label: 'Alarm clock', x: 440, y: 174, size: 72 },
-      { id: 'school-bag', label: 'School bag', x: 1060, y: 292, size: 104 },
-      { id: 'tea-tray', label: 'Four cups, five rings', x: 1056, y: 440, size: 112, evidence: 'tea-tray' },
-      { id: 'sandals', label: 'Sandals', x: 620, y: 664, size: 84 },
-      { id: 'headphones', label: 'Headphones', x: 806, y: 392, size: 76 },
-      { id: 'spare-key', label: 'It was never the only one', x: 232, y: 452, size: 52, angle: 24, evidence: 'spare-key' },
-      { id: 'aloe', label: 'Aloe plant', x: 664, y: 168, size: 84 },
-      { id: 'iron', label: 'Clothes iron', x: 862, y: 650, size: 82 },
-      { id: 'family-photo', label: 'Papa and me', x: 560, y: 172, size: 76, evidence: 'family-photo' },
-      { id: 'calendar', label: 'Calendar', x: 806, y: 258, size: 96 },
-      { id: 'enamel-cup', label: 'Enamel cup', x: 604, y: 401, size: 60 },
+      { id: 'alarm-clock', label: 'Alarm clock', x: 545, y: 142, size: 60 },
+      { id: 'school-bag', label: 'School bag', x: 1169, y: 162, size: 106 },
+      { id: 'tea-tray', label: 'Four cups, five rings', x: 160, y: 546, size: 110, evidence: 'tea-tray' },
+      { id: 'sandals', label: 'Sandals', x: 480, y: 646, size: 78 },
+      { id: 'headphones', label: 'Headphones', x: 112, y: 444, size: 72 },
+      { id: 'spare-key', label: 'It was never the only one', x: 346, y: 392, size: 44, angle: 24, evidence: 'spare-key' },
+      { id: 'aloe', label: 'Aloe plant', x: 900, y: 540, size: 92 },
+      { id: 'iron', label: 'Clothes iron', x: 1010, y: 614, size: 78 },
+      { id: 'family-photo', label: 'Papa and me', x: 618, y: 138, size: 64, evidence: 'family-photo' },
+      { id: 'calendar', label: 'Calendar', x: 200, y: 150, size: 100 },
+      { id: 'enamel-cup', label: 'Enamel cup', x: 758, y: 322, size: 44 },
       // You have one just like it. Leads to the three letters.
-      { id: 'envelopes', label: 'You received one of these', x: 702, y: 394, size: 76 },
+      { id: 'envelopes', label: 'You received one of these', x: 702, y: 322, size: 66 },
     ],
     decoys: [
-      { id: 'bible', label: 'Bible', x: 336, y: 456, size: 56 },
-      { id: 'comb', label: 'Afro comb', x: 500, y: 188, size: 44, angle: 14 },
-      { id: 'wristwatch', label: 'Wristwatch', x: 420, y: 466, size: 40, angle: 40 },
-      { id: 'pen', label: 'Pen', x: 872, y: 416, size: 40, angle: 60 },
-      { id: 'handbag', label: 'Handbag', x: 1050, y: 648, size: 94 },
+      { id: 'bible', label: 'Bible', x: 236, y: 440, size: 50 },
+      { id: 'comb', label: 'Afro comb', x: 609, y: 452, size: 42, angle: 14 },
+      { id: 'wristwatch', label: 'Wristwatch', x: 254, y: 562, size: 36, angle: 40 },
+      { id: 'pen', label: 'Pen', x: 850, y: 664, size: 40, angle: 60 },
+      { id: 'handbag', label: 'Handbag', x: 660, y: 652, size: 92 },
     ],
   },
   closeUp: { kind: 'letters', evidence: 'three-letters' },

@@ -35,12 +35,11 @@ export class SearchScene extends Phaser.Scene {
   private view: View = { x: SCENE.width / 2, y: SCENE.height / 2, zoom: 1 }
   private press: { x: number; y: number; dragging: boolean } | null = null
   private pinch: { distance: number; zoom: number } | null = null
-  /** Set for rooms that have layers, unless the browser cannot draw lights. */
+  /** Set unless the browser cannot draw lights. */
   private room: LitRoom | null = null
   private sprites = new Map<string, Phaser.GameObjects.Image>()
   private darkness!: Phaser.GameObjects.Image
   private shade!: Phaser.GameObjects.Rectangle
-  private glow!: Phaser.GameObjects.Image
   private crosshair!: Phaser.GameObjects.Arc
   private sparks!: Phaser.GameObjects.Particles.ParticleEmitter
   private held = new Set<string>()
@@ -90,8 +89,8 @@ export class SearchScene extends Phaser.Scene {
       shape = this.scale.width
       this.look({ ...this.view, zoom: turned ? 1 : this.view.zoom })
     })
-    if (this.level.painting && this.renderer.type === Phaser.WEBGL) {
-      this.room = new LitRoom(this, SCENE, this.level.light, this.level.painting!.moon, this.calm)
+    if (this.renderer.type === Phaser.WEBGL) {
+      this.room = new LitRoom(this, SCENE, this.level.light, this.level.painting, this.calm)
     } else {
       this.add.image(width / 2, height / 2, 'room').setDisplaySize(width, height)
     }
@@ -100,13 +99,11 @@ export class SearchScene extends Phaser.Scene {
       if (target.painted) continue
       const sprite = this.add.image(target.x, target.y, target.id).setDisplaySize(target.size, target.size)
       // Slightly dimmed, so objects sit in the room instead of floating on top of it.
-      sprite.setAngle(target.angle ?? 0).setTint(this.tints.get(target.id) ?? 0xaebfd1)
+      sprite.setAngle(target.angle ?? 0).setTint(this.tints.get(target.id) ?? 0xffffff)
       this.room?.add(target.id, sprite)
       this.sprites.set(target.id, sprite)
       this.places.set(target.id, { x: target.x, y: target.y, size: target.size })
     }
-
-    this.glow = this.add.image(this.level.light.x, this.level.light.y, 'light').setDisplaySize(520, 520).setTint(0x8cc4ff).setAlpha(0.28).setBlendMode('ADD').setDepth(6).setVisible(!this.level.painting)
 
     this.add.particles(0, 0, 'light', {
       x: { min: 0, max: width },
@@ -116,7 +113,7 @@ export class SearchScene extends Phaser.Scene {
       speedY: { min: -6, max: 8 },
       scale: { min: 0.012, max: 0.035 },
       alpha: { start: 0, end: 0.5, ease: 'Sine.easeInOut' },
-      tint: this.level.painting ? 0xffe6c4 : 0xcfe4ff,
+      tint: 0xffe6c4,
       frequency: 140,
       blendMode: 'ADD',
     }).setDepth(9)
@@ -272,7 +269,6 @@ export class SearchScene extends Phaser.Scene {
 
     for (const key of this.held) this.nudge(key, 420 * elapsed)
     this.room?.update(elapsed)
-    if (this.clear && !this.calm) this.glow.setAlpha(0.26 + Math.sin(this.seconds * 9) * Math.sin(this.seconds * 2.3) * 0.05)
 
     if (this.seconds >= this.tidyAt) {
       this.tidyAt = this.seconds + TIDY_EVERY
@@ -428,11 +424,14 @@ export class SearchScene extends Phaser.Scene {
       return
     }
     this.clear = clear
-    if (this.room) {
-      this.room.setPower(clear)
+    // Dust is in the air, not in the light.
+    const { kind } = this.level.blackout
+    if (this.room && kind !== 'dust') {
+      if (kind === 'flicker') this.room.flicker(!clear)
+      else if (kind === 'match') this.room.match(!clear, this.callbacks.onTwist)
+      else this.room.setPower(clear)
       return this.callbacks.onBlackout(!clear)
     }
-    this.glow.setVisible(clear)
     this.tweens.killTweensOf([this.darkness, this.shade])
     this.shade.setAlpha(0)
     if (!clear && this.level.blackout.kind === 'match') {
@@ -462,7 +461,7 @@ export class SearchScene extends Phaser.Scene {
     const { width, height } = SCENE
     const dark = this.textures.createCanvas('darkness', width, height)!
     const dust = this.level.blackout.kind === 'dust'
-    const colour = dust ? '146,172,197' : '3,6,12'
+    const colour = dust ? '158,134,104' : '3,6,12'
     gradient = dark.context.createRadialGradient(width / 2, height / 2, 20, width / 2, height / 2, dust ? 120 : 95)
     gradient.addColorStop(0, `rgba(${colour},0)`)
     gradient.addColorStop(0.6, `rgba(${colour},.25)`)

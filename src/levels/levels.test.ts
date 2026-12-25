@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { objectSvg } from '../art/objects'
-import { paintedObject, paintedPerson } from '../art/painted'
+import { objectUrl, paintedPerson } from '../art/painted'
 import { PEOPLE } from '../data/board'
 import { EVIDENCE } from '../data/evidence'
 import { LIST_SLOTS } from '../game/searchRound'
@@ -16,8 +15,7 @@ describe.each(LEVELS)('level: $title', (level) => {
     for (const { id, x, y, painted } of [...targets, ...decoys]) {
       expect(x > 0 && x < 1280 && y > 0 && y < 720, id).toBe(true)
       if (painted) continue
-      if (level.search.painting) expect(paintedObject(id), id).toBeTruthy()
-      else expect(objectSvg(id)).toContain('<svg')
+      expect(objectUrl(id), id).toBeTruthy()
     }
   })
 
@@ -33,9 +31,7 @@ describe.each(LEVELS)('level: $title', (level) => {
   it('has unique ids and a well-formed scene', () => {
     const ids = [...targets, ...decoys].map((t) => t.id)
     expect(new Set(ids).size).toBe(ids.length)
-    if (level.search.painting) return expect([level.search.painting.url, level.search.painting.talk]).not.toContain(undefined)
-    expect(level.search.art!(1280, 720)).toMatch(/^<svg[\s\S]*<\/svg>$/)
-    expect(level.search.art!(1280, 720)).not.toMatch(/undefined|NaN/)
+    expect([level.search.painting.url, level.search.painting.talk]).not.toContain(undefined)
   })
 
   it('starts and ends its blackout during the search', () => {

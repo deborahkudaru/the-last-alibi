@@ -1,4 +1,4 @@
-import { kitchenSvg } from '../art/kitchen'
+import { paintedRoom } from '../art/painted'
 import type { Level } from './types'
 
 export const KITCHEN: Level = {
@@ -15,8 +15,8 @@ export const KITCHEN: Level = {
     ],
   },
   search: {
-    art: kitchenSvg,
-    light: { x: 620, y: 40 },
+    painting: { url: paintedRoom('kitchen')!, talk: paintedRoom('kitchen-talk')!, lamp: 0xdcecff, moon: { x: 465, y: 200 } },
+    light: { x: 531, y: 30 },
     blackout: {
       kind: 'dust',
       from: 5,
@@ -25,26 +25,26 @@ export const KITCHEN: Level = {
       endText: 'You get the door shut.',
     },
     targets: [
-      { id: 'plantain', label: 'Bunch of plantain', x: 752, y: 374, size: 88 },
-      { id: 'kettle', label: 'Useless without light', x: 868, y: 360, size: 86, evidence: 'kettle' },
-      { id: 'enamel-cup', label: 'Enamel cup', x: 960, y: 383, size: 46 },
-      { id: 'palm-oil', label: 'Palm oil', x: 812, y: 153, size: 72 },
-      { id: 'grater', label: 'Grater', x: 444, y: 176, size: 70 },
-      { id: 'kitchen-clock', label: 'Half an hour slow', x: 880, y: 62, size: 82, evidence: 'kitchen-clock' },
-      { id: 'matchbox', label: 'Box of matches', x: 470, y: 392, size: 42, angle: -8 },
-      { id: 'gas-cylinder', label: 'It cooks, when it is full', x: 350, y: 516, size: 128, evidence: 'gas-cylinder' },
-      { id: 'pure-water', label: 'Sachet of pure water', x: 150, y: 134, size: 56 },
-      { id: 'yam', label: 'Tuber of yam', x: 975, y: 668, size: 100, angle: 8 },
-      { id: 'broom', label: 'Broom', x: 1030, y: 500, size: 160, angle: 6 },
+      { id: 'plantain', label: 'Bunch of plantain', x: 690, y: 336, size: 86 },
+      { id: 'kettle', label: 'Useless without light', x: 792, y: 330, size: 82, evidence: 'kettle' },
+      { id: 'enamel-cup', label: 'Enamel cup', x: 884, y: 352, size: 44 },
+      { id: 'palm-oil', label: 'Palm oil', x: 262, y: 214, size: 70 },
+      { id: 'grater', label: 'Grater', x: 242, y: 336, size: 62 },
+      { id: 'kitchen-clock', label: 'Half an hour slow', x: 976, y: 132, size: 84, evidence: 'kitchen-clock' },
+      { id: 'matchbox', label: 'Box of matches', x: 950, y: 364, size: 40, angle: -8 },
+      { id: 'gas-cylinder', label: 'It cooks, when it is full', x: 742, y: 484, size: 122, evidence: 'gas-cylinder' },
+      { id: 'pure-water', label: 'Sachet of pure water', x: 52, y: 382, size: 54 },
+      { id: 'yam', label: 'Tuber of yam', x: 600, y: 672, size: 96, angle: 8 },
+      { id: 'broom', label: 'Broom', x: 1024, y: 500, size: 160, angle: 6 },
       // Opens the footprints close-up, which is where the evidence is logged.
-      { id: 'footprints', label: 'Somebody came in', x: 1135, y: 655, size: 116, painted: true },
+      { id: 'footprints', label: 'Somebody came in', x: 926, y: 606, size: 96, painted: true, also: [{ x: 1107, y: 560 }, { x: 704, y: 634 }, { x: 486, y: 613 }, { x: 328, y: 589 }] },
     ],
     decoys: [
-      { id: 'onion', label: 'Onion', x: 905, y: 266, size: 46 },
-      { id: 'ladle', label: 'Ladle', x: 384, y: 178, size: 76 },
-      { id: 'tomato', label: 'Tomato', x: 812, y: 269, size: 42 },
-      { id: 'candle', label: 'Candle', x: 982, y: 262, size: 52 },
-      { id: 'mortar', label: 'Mortar and pestle', x: 112, y: 640, size: 130 },
+      { id: 'onion', label: 'Onion', x: 322, y: 352, size: 42 },
+      { id: 'ladle', label: 'Ladle', x: 130, y: 392, size: 62, angle: 70 },
+      { id: 'tomato', label: 'Tomato', x: 366, y: 356, size: 36 },
+      { id: 'candle', label: 'Candle', x: 704, y: 46, size: 50 },
+      { id: 'mortar', label: 'Mortar and pestle', x: 262, y: 650, size: 112 },
     ],
   },
   closeUp: { kind: 'footprints', evidence: 'footprints' },

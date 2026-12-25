@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
-import { ANY_ROOM } from '../art/painted'
 import { sfx } from '../audio/sound'
 import { PEOPLE } from '../data/board'
 import { type EvidenceId, isEvidenceId } from '../data/evidence'
@@ -190,7 +189,7 @@ const groups = computed(() =>
     <template v-else>
       <h1 class="sr-only">The accusation</h1>
       <div ref="camera" class="absolute -inset-3">
-        <PaintedShot :key="face.who" :room="caseStore.level.search.painting?.talk ?? ANY_ROOM" :suspect="face.who" :mood="face.mood" :shot="shot" :speaking="face.who" />
+        <PaintedShot :key="face.who" :room="caseStore.level.search.painting.talk" :suspect="face.who" :mood="face.mood" :shot="shot" :speaking="face.who" />
       </div>
       <div class="absolute top-3 left-3 bg-night/75 px-2.5 pt-0.5 pb-2 short:top-1.5" role="img" :aria-label="`${proven} of ${script.questions.length} things proven`">
         <p class="font-title text-lg">Proven</p>

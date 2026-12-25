@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { svgUrl } from '../art/objects'
 import { sfx } from '../audio/sound'
 import { settings } from '../settings'
 import { useCaseStore } from '../stores/case'
@@ -13,7 +12,7 @@ const { intro, search, accusation } = caseStore.level
 const epilogue = caseStore.stage === 'epilogue' ? (caseStore.finale?.epilogue ?? accusation?.epilogue) : undefined
 const script = epilogue ?? intro.lines
 const leave = () => caseStore.go(epilogue ? 'results' : 'search')
-const backdrop = !epilogue && intro.backdrop === 'room' ? (search.painting?.url ?? svgUrl(search.art!(1280, 720))) : null
+const backdrop = !epilogue && intro.backdrop === 'room' ? search.painting.url : null
 
 const index = ref(0)
 const line = computed(() => script[index.value]!)
@@ -37,7 +36,7 @@ function next() {
     <h1 class="sr-only">{{ caseStore.level.title }}</h1>
     <img v-if="backdrop" :src="backdrop" alt="" class="absolute inset-0 size-full scale-105 object-cover blur-[3px] brightness-60" />
     <HouseScene v-else :lights="lights && !dawn" :dawn="dawn" />
-    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,#060b13dd)]" />
+    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,#060b13dd)]" :class="{ 'opacity-30': dawn }" />
     <button type="button" class="absolute inset-0 flex w-full cursor-pointer items-end justify-center p-6 focus-visible:-outline-offset-8 sm:p-14 short:p-6" @click="next">
       <span class="w-full max-w-3xl bg-night/88 p-5 text-left font-title text-2xl leading-snug max-sm:text-xl short:text-xl">
         <span aria-hidden="true" class="block min-h-[5.6em] sm:min-h-[2.8em]">{{ shown }}</span>

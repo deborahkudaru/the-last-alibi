@@ -47,7 +47,7 @@ export class SearchRound {
     let bestDistance = Infinity
     for (const target of this.listed) {
       if (!target) continue
-      const distance = Math.hypot(target.x - x, target.y - y)
+      const distance = Math.min(...[target, ...(target.also ?? [])].map((spot) => Math.hypot(spot.x - x, spot.y - y)))
       if (distance <= target.size / 2 + FINGER_PADDING && distance < bestDistance) {
         best = target
         bestDistance = distance

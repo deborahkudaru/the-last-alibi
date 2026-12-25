@@ -1,4 +1,4 @@
-import { bedroomSvg } from '../art/bedroom'
+import { paintedRoom } from '../art/painted'
 import type { Level } from './types'
 
 export const BEDROOM: Level = {
@@ -15,8 +15,8 @@ export const BEDROOM: Level = {
     ],
   },
   search: {
-    art: bedroomSvg,
-    light: { x: 936, y: 400 },
+    painting: { url: paintedRoom('bedroom')!, talk: paintedRoom('bedroom-talk')!, moon: { x: 512, y: 175 } },
+    light: { x: 70, y: 300 },
     blackout: {
       kind: 'flicker',
       from: 4,
@@ -25,26 +25,26 @@ export const BEDROOM: Level = {
       endText: 'You tighten the bulb.',
     },
     targets: [
-      { id: 'ankara', label: 'Folded Ankara', x: 762, y: 398, size: 84 },
-      { id: 'perfume', label: 'Perfume', x: 1026, y: 404, size: 54 },
-      { id: 'gele', label: 'Gele', x: 150, y: 78, size: 92 },
-      { id: 'suitcase', label: 'Ready to travel', x: 610, y: 566, size: 124, evidence: 'suitcase' },
-      { id: 'coral-beads', label: 'Coral beads', x: 1204, y: 262, size: 70 },
-      { id: 'lease', label: 'A new address', x: 452, y: 404, size: 62, angle: -16, evidence: 'lease' },
-      { id: 'bible', label: 'Bible', x: 886, y: 452, size: 50 },
-      { id: 'slippers', label: 'Bedroom slippers', x: 480, y: 660, size: 84 },
-      { id: 'bank-slips', label: 'Money on the move', x: 1030, y: 262, size: 60, angle: 12, evidence: 'bank-slips' },
-      { id: 'comb', label: 'Afro comb', x: 1200, y: 408, size: 52, angle: 20 },
-      { id: 'earring', label: 'One earring', x: 742, y: 682, size: 38 },
+      { id: 'ankara', label: 'Folded Ankara', x: 420, y: 398, size: 84 },
+      { id: 'perfume', label: 'Perfume', x: 715, y: 312, size: 52 },
+      { id: 'gele', label: 'Gele', x: 860, y: 384, size: 80 },
+      { id: 'suitcase', label: 'Ready to travel', x: 300, y: 548, size: 122, evidence: 'suitcase' },
+      { id: 'coral-beads', label: 'Coral beads', x: 915, y: 150, size: 66 },
+      { id: 'lease', label: 'A new address', x: 556, y: 420, size: 60, angle: -16, evidence: 'lease' },
+      { id: 'bible', label: 'Bible', x: 128, y: 420, size: 42 },
+      { id: 'slippers', label: 'Bedroom slippers', x: 560, y: 668, size: 84 },
+      { id: 'bank-slips', label: 'Money on the move', x: 896, y: 326, size: 52, angle: 12, evidence: 'bank-slips' },
+      { id: 'comb', label: 'Afro comb', x: 832, y: 330, size: 42, angle: 20 },
+      { id: 'earring', label: 'One earring', x: 790, y: 655, size: 34 },
       // Opens the torn-page close-up, which is where the evidence is logged.
-      { id: 'torn', label: 'Torn to pieces', x: 948, y: 648, size: 100, painted: true },
+      { id: 'torn', label: 'Torn to pieces', x: 1105, y: 612, size: 116, painted: true },
     ],
     decoys: [
-      { id: 'candle', label: 'Candle', x: 1082, y: 402, size: 56 },
-      { id: 'hairbrush', label: 'Hairbrush', x: 1142, y: 416, size: 56, angle: -10 },
-      { id: 'handbag', label: 'Handbag', x: 318, y: 642, size: 100 },
-      { id: 'heel', label: 'High heel', x: 1180, y: 664, size: 78 },
-      { id: 'wristwatch', label: 'Wristwatch', x: 596, y: 420, size: 40, angle: 50 },
+      { id: 'candle', label: 'Candle', x: 600, y: 306, size: 50 },
+      { id: 'hairbrush', label: 'Hairbrush', x: 776, y: 332, size: 44, angle: -10 },
+      { id: 'handbag', label: 'Handbag', x: 850, y: 572, size: 90 },
+      { id: 'heel', label: 'High heel', x: 1200, y: 668, size: 74 },
+      { id: 'wristwatch', label: 'Wristwatch', x: 480, y: 462, size: 38, angle: 50 },
     ],
   },
   closeUp: { kind: 'torn', evidence: 'torn-page' },

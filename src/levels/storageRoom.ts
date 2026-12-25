@@ -1,4 +1,4 @@
-import { storageRoomSvg } from '../art/storageRoom'
+import { paintedRoom } from '../art/painted'
 import type { Level } from './types'
 
 /** Not a suspect: the search leads to the accusation. Check every line against docs/case-bible.md. */
@@ -16,8 +16,8 @@ export const STORAGE_ROOM: Level = {
     ],
   },
   search: {
-    art: storageRoomSvg,
-    light: { x: 640, y: 128 },
+    painting: { url: paintedRoom('storage-room')!, talk: paintedRoom('storage-room-talk')! },
+    light: { x: 649, y: 90 },
     blackout: {
       kind: 'match',
       from: 4,
@@ -26,26 +26,26 @@ export const STORAGE_ROOM: Level = {
       endText: 'You find the light switch.',
     },
     targets: [
-      { id: 'lantern', label: 'Old lantern', x: 130, y: 282, size: 96 },
-      { id: 'umbrella', label: 'Umbrella', x: 724, y: 506, size: 134, angle: 8 },
-      { id: 'crash-file', label: 'It was no accident', x: 135, y: 432, size: 76, evidence: 'crash-file' },
-      { id: 'fairy-lights', label: 'Christmas lights', x: 380, y: 150, size: 84 },
-      { id: 'pickaxe', label: 'Pickaxe', x: 1130, y: 262, size: 144 },
-      { id: 'casualty-list', label: 'Eleven names', x: 590, y: 212, size: 78, evidence: 'casualty-list' },
-      { id: 'paint-tin', label: 'Tin of paint', x: 260, y: 153, size: 74 },
-      { id: 'jerrycan', label: 'Jerrycan', x: 260, y: 422, size: 96 },
-      { id: 'pit-warning', label: 'Somebody was warned', x: 966, y: 262, size: 84, angle: -5, evidence: 'pit-warning' },
-      { id: 'rope', label: 'Coil of rope', x: 850, y: 390, size: 84 },
-      { id: 'old-radio', label: 'Old radio', x: 130, y: 146, size: 90 },
+      { id: 'lantern', label: 'Old lantern', x: 240, y: 250, size: 86 },
+      { id: 'umbrella', label: 'Umbrella', x: 770, y: 236, size: 118, angle: 8 },
+      { id: 'crash-file', label: 'It was no accident', x: 108, y: 262, size: 66, evidence: 'crash-file' },
+      { id: 'fairy-lights', label: 'Christmas lights', x: 690, y: 206, size: 72 },
+      { id: 'pickaxe', label: 'Pickaxe', x: 944, y: 462, size: 140 },
+      { id: 'casualty-list', label: 'Eleven names', x: 585, y: 300, size: 68, evidence: 'casualty-list' },
+      { id: 'paint-tin', label: 'Tin of paint', x: 398, y: 158, size: 66 },
+      { id: 'jerrycan', label: 'Jerrycan', x: 336, y: 444, size: 88 },
+      { id: 'pit-warning', label: 'Somebody was warned', x: 912, y: 240, size: 76, angle: -5, evidence: 'pit-warning' },
+      { id: 'rope', label: 'Coil of rope', x: 616, y: 208, size: 70 },
+      { id: 'old-radio', label: 'Old radio', x: 306, y: 150, size: 84 },
       // Leads to the rice sack in the kitchen, which is where the evidence is logged.
-      { id: 'stock-list', label: 'One sack too many', x: 1016, y: 400, size: 66, angle: 6 },
+      { id: 'stock-list', label: 'One sack too many', x: 852, y: 328, size: 62, angle: 6 },
     ],
     decoys: [
-      { id: 'helmet', label: 'Helmet', x: 262, y: 292, size: 78 },
-      { id: 'calabash', label: 'Calabash', x: 385, y: 296, size: 70 },
-      { id: 'yam', label: 'Yam', x: 385, y: 432, size: 80 },
-      { id: 'padlock', label: 'Padlock', x: 592, y: 344, size: 46 },
-      { id: 'broom', label: 'Broom', x: 476, y: 500, size: 150 },
+      { id: 'helmet', label: 'Helmet', x: 232, y: 354, size: 72 },
+      { id: 'calabash', label: 'Calabash', x: 322, y: 360, size: 58 },
+      { id: 'yam', label: 'Yam', x: 406, y: 362, size: 62 },
+      { id: 'padlock', label: 'Padlock', x: 182, y: 516, size: 46 },
+      { id: 'broom', label: 'Broom', x: 468, y: 424, size: 146 },
     ],
   },
   closeUp: { kind: 'rice', evidence: 'buried-trophy' },

@@ -30,7 +30,7 @@ function choose() {
 
 <template>
   <main class="relative h-dvh overflow-hidden">
-    <HouseScene :lights="false" />
+    <HouseScene lights />
     <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,#060b13dd)]" />
     <div class="relative flex h-full flex-col items-center gap-6 px-6 pt-[17dvh] text-center short:gap-3">
       <div class="animate-rise">

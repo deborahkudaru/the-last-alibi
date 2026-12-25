@@ -2,7 +2,8 @@ import type Phaser from 'phaser'
 
 /** How far a shadow is thrown, as a share of its distance from the torch. */
 const THROW = 0.04
-const TORCH = { radius: 330, height: 130, lit: 0.22, dark: 1.7 }
+const TORCH = { colour: 0xfff1d8, radius: 330, height: 130, lit: 0.22, dark: 1.7 }
+const MATCH = { colour: 0xffb060, seconds: 6.5 }
 const POWER = {
   on: { ambient: 0.92, lamp: 0.3, moon: 0, shadow: 0.5, dust: 0.3 },
   off: { ambient: 0.085, lamp: 0, moon: 0.4, shadow: 0.8, dust: 0.75 },
@@ -16,12 +17,15 @@ export const OBJECT_DEPTH = 5
 export class LitRoom {
   private readonly torch: Phaser.GameObjects.Light
   private readonly lamp: Phaser.GameObjects.Light
-  private readonly moon: Phaser.GameObjects.Light
+  private readonly moon?: Phaser.GameObjects.Light
   private readonly frame: Phaser.GameObjects.Image[]
   private readonly dust: Phaser.GameObjects.Particles.ParticleEmitter
   private readonly shadows = new Map<string, { image: Phaser.GameObjects.Image; x: number; y: number }>()
   private readonly level = { ...POWER.on }
   private time = 0
+  /** How much of the match is left. A torch does not burn down. */
+  private readonly flame = { left: 1 }
+  private burning = false
   /** Where the torch points, and where it is on its way there. */
   private readonly target: { x: number; y: number }
 
@@ -29,16 +33,16 @@ export class LitRoom {
     private readonly scene: Phaser.Scene,
     private readonly size: { width: number; height: number },
     light: { x: number; y: number },
-    moon: { x: number; y: number },
+    { moon, lamp = 0xffc878 }: { moon?: { x: number; y: number }; lamp?: number },
     private readonly calm: boolean,
   ) {
     const { width, height } = size
     scene.add.image(width / 2, height / 2, 'room').setDisplaySize(width, height).setDepth(DEPTH.room).setLighting(true)
 
     scene.lights.enable()
-    this.lamp = scene.lights.addLight(light.x, light.y, 420, 0xffc878, POWER.on.lamp)
-    this.moon = scene.lights.addLight(moon.x, moon.y, 380, 0x8fb8ff, 0)
-    this.torch = scene.lights.addLight(light.x, light.y, TORCH.radius, 0xfff1d8, TORCH.lit)
+    this.lamp = scene.lights.addLight(light.x, light.y, 420, lamp, POWER.on.lamp)
+    if (moon) this.moon = scene.lights.addLight(moon.x, moon.y, 380, 0x8fb8ff, 0)
+    this.torch = scene.lights.addLight(light.x, light.y, TORCH.radius, TORCH.colour, TORCH.lit)
     this.target = { x: light.x, y: light.y }
 
     this.makeTextures()
@@ -88,6 +92,25 @@ export class LitRoom {
     this.scene.tweens.add({ targets: this.level, ...POWER[on ? 'on' : 'off'], duration: this.calm ? 300 : 900, ease: 'Sine.easeInOut' })
   }
 
+  /** The bulb slowly dims and recovers. Never quickly, because fast flashing is unsafe for some players. */
+  flicker(on: boolean) {
+    if (this.calm || !on) return this.setPower(!on)
+    this.scene.tweens.killTweensOf(this.level)
+    this.scene.tweens.add({ targets: this.level, ...POWER.off, duration: 900, hold: 1500, repeatDelay: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
+  }
+
+  /** The light is off, and one match after another burns down. */
+  match(on: boolean, onStrike: () => void) {
+    this.burning = on
+    this.torch.setColor(on ? MATCH.colour : TORCH.colour)
+    this.scene.tweens.killTweensOf(this.flame)
+    this.flame.left = 1
+    this.setPower(!on)
+    if (!on) return
+    onStrike()
+    if (!this.calm) this.scene.tweens.add({ targets: this.flame, left: 0.12, duration: MATCH.seconds * 1000, ease: 'Quad.easeIn', repeatDelay: 300, repeat: -1, onRepeat: onStrike })
+  }
+
   update(elapsed: number) {
     this.time += elapsed
     const { torch, target, level } = this
@@ -101,10 +124,14 @@ export class LitRoom {
     // Without the lamp, what is left of the light is the blue of the night.
     this.scene.lights.ambientColor.set(ambient * (1 - dark * 0.25), ambient, ambient * (1 + dark * 0.45))
     this.lamp.intensity = level.lamp * (this.calm ? 1 : 1 + Math.sin(this.time * 9) * Math.sin(this.time * 2.3) * 0.3)
-    this.moon.intensity = level.moon
-    torch.intensity = TORCH.lit + (TORCH.dark - TORCH.lit) * dark
+    if (this.moon) this.moon.intensity = level.moon
+    // A match trembles, and there is less of it all the time.
+    const flame = this.burning ? this.flame.left * (this.calm ? 1 : 1 + Math.sin(this.time * 17) * Math.sin(this.time * 5.3) * 0.12) : 1
+    torch.intensity = (TORCH.lit + (TORCH.dark - TORCH.lit) * dark) * flame
+    torch.radius = TORCH.radius * (this.burning ? 0.55 + flame * 0.4 : 1)
     // The engine measures the height of a light in screen pixels.
-    torch.z = this.lamp.z = this.moon.z = TORCH.height * this.scene.cameras.main.zoom
+    torch.z = this.lamp.z = TORCH.height * this.scene.cameras.main.zoom
+    if (this.moon) this.moon.z = torch.z
 
     for (const { image, x, y } of this.shadows.values()) {
       image.setPosition(x + (x - torch.x) * THROW, y + (y - torch.y) * THROW).setAlpha(level.shadow)
