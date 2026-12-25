@@ -59,11 +59,17 @@ export interface Approach {
   reply: Line
 }
 
+export interface Bluff extends Approach {
+  works?: boolean
+  /** What the player is told when it works, if there is more to it than listening again. */
+  effect?: string
+}
+
 export interface Statement extends Line {
   /** What they add when the player pushes them on it. */
   press: Line
   /** With these, the player chooses how to treat the suspect instead of only pushing. */
-  approach?: { comfort: Approach; press: string; bluff: Approach & { works?: boolean } }
+  approach?: { comfort: Approach; press: string; bluff: Bluff }
   /** Evidence that proves this statement false. Any one of them is enough. */
   brokenBy?: EvidenceId[]
 }

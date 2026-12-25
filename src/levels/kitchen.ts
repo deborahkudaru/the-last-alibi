@@ -63,6 +63,11 @@ export const KITCHEN: Level = {
             who: 'Emmanuel',
             text: 'After dinner I left them to their family matters. It was not my place.',
             mood: 'calm',
+            approach: {
+              comfort: { say: 'That was good of you.', reply: { who: 'Emmanuel', text: 'I know how to behave in another man\'s house. Fifteen years, and not one quarrel in public.', mood: 'calm' } },
+              press: 'What family matters?',
+              bluff: { say: 'Joshua says you were the one shouting.', reply: { who: 'Emmanuel', text: 'Me? Ask him again. And this time, watch his face when he answers.', mood: 'angry' } },
+            },
             press: { who: 'Emmanuel', text: 'The boy was shouting at Victor. The whole house heard it.', mood: 'calm' },
           },
           {
@@ -70,18 +75,33 @@ export const KITCHEN: Level = {
             text: 'At quarter to nine I was in the kitchen, boiling water for tea in the electric kettle.',
             mood: 'calm',
             brokenBy: ['kitchen-clock', 'kettle'],
+            approach: {
+              comfort: { say: 'Tea is a good idea on a night like this.', reply: { who: 'Emmanuel', text: 'You see? This harmattan enters your bones. You understand.', mood: 'calm' } },
+              press: 'What kind of tea?',
+              bluff: { say: 'Nobody saw any tea.', works: true, reply: { who: 'Emmanuel', text: 'Nobody was... I drank it there. Standing. I washed the cup. Must I show you the sponge?', mood: 'nervous' } },
+            },
             press: { who: 'Emmanuel', text: 'Ordinary tea. Two sugars. Do you want the colour of the cup too?', mood: 'angry' },
           },
           {
             who: 'Emmanuel',
             text: 'I was alone, so nobody can confirm it. That is not a crime.',
             mood: 'calm',
+            approach: {
+              comfort: { say: 'I believe you.', reply: { who: 'Emmanuel', text: 'Thank you. At my age, a man\'s word should be enough.', mood: 'calm' } },
+              press: 'So nobody saw you?',
+              bluff: { say: 'Abigail saw you leave the kitchen.', reply: { who: 'Emmanuel', text: 'Abigail said that? Then call her. Let her say it to my face.', mood: 'angry' } },
+            },
             press: { who: 'Emmanuel', text: 'Elizabeth was in her room. Abigail was in the corridor, up and down, as usual.', mood: 'calm' },
           },
           {
             who: 'Emmanuel',
             text: 'I was still in there when Abigail raised the alarm.',
             mood: 'calm',
+            approach: {
+              comfort: { say: 'It must have been a shock.', reply: { who: 'Emmanuel', text: 'I have not stopped shaking since. Look at my hands.', mood: 'nervous' } },
+              press: 'What did you do?',
+              bluff: { say: 'Nobody saw you come out of there.', reply: { who: 'Emmanuel', text: 'Somebody had just found a dead man. Who was counting heads?', mood: 'angry' } },
+            },
             press: { who: 'Emmanuel', text: 'I ran out like everybody else. In slippers! My shoes were pinching me.', mood: 'nervous' },
           },
         ],
@@ -98,18 +118,33 @@ export const KITCHEN: Level = {
             text: 'The light went, so I boiled the water on the gas cooker. Anybody would.',
             mood: 'calm',
             brokenBy: ['gas-cylinder'],
+            approach: {
+              comfort: { say: 'Of course. I would do the same.', reply: { who: 'Emmanuel', text: 'Exactly! You are a practical person. I like that.', mood: 'calm' } },
+              press: 'You lit it yourself?',
+              bluff: { say: 'The matches in there were wet.', works: true, reply: { who: 'Emmanuel', text: 'Wet? No, I... I had my own lighter. I always carry one.', mood: 'shocked' } },
+            },
             press: { who: 'Emmanuel', text: 'I lit it myself, with a match. It caught the first time.', mood: 'calm' },
           },
           {
             who: 'Emmanuel',
             text: 'It was very dark. I could hear the wind on the veranda.',
             mood: 'nervous',
+            approach: {
+              comfort: { say: 'That must have been frightening.', reply: { who: 'Emmanuel', text: 'At my age? Small. But I stayed where I was.', mood: 'nervous' } },
+              press: 'On the veranda?',
+              bluff: { say: 'The kitchen window was shut. I checked.', reply: { who: 'Emmanuel', text: 'Then it was the door. The wind always finds a way in. This is Jos.', mood: 'angry' } },
+            },
             press: { who: 'Emmanuel', text: 'From the kitchen, I mean. You can hear everything in this house.', mood: 'nervous' },
           },
           {
             who: 'Emmanuel',
             text: 'I did not see Victor again after dinner.',
             mood: 'calm',
+            approach: {
+              comfort: { say: 'You will miss him.', reply: { who: 'Emmanuel', text: 'Every day. You do not replace a man like that.', mood: 'calm' } },
+              press: 'Where was he?',
+              bluff: { say: 'Your name is in his speech.', works: true, effect: 'Your bluff worked. That speech frightens him.', reply: { who: 'Emmanuel', text: 'What did he write? What did you read? I mean... of course he would thank me. Fifteen years.', mood: 'shocked' } },
+            },
             press: { who: 'Emmanuel', text: 'He went to his study to practise his big speech. I left him to it.', mood: 'angry' },
           },
         ],
@@ -118,6 +153,8 @@ export const KITCHEN: Level = {
           { who: 'Emmanuel', text: '...', mood: 'shocked' },
           { who: 'Emmanuel', text: 'All right! There was no tea. I went out for air. I walked round the house. Is that a crime?', mood: 'angry' },
           { who: 'You', text: 'In this haze? At the same time your partner was dying?' },
+          { who: 'Emmanuel', text: 'You have been polite to me, so take my advice. Some doors in this house should stay closed.', mood: 'calm', when: 'trusting' },
+          { who: 'Emmanuel', text: 'Careful. I have friends in Abuja who will hear how you spoke to me.', mood: 'angry', when: 'hurt' },
           { who: 'Emmanuel', text: 'Why are you wasting time on me? Ask the boy about his tablets.', mood: 'angry' },
           // Abigail is spreading what the player finds. Part of her plan in docs/case-bible.md.
           { who: 'Emmanuel', text: 'Yes, we all know. Abigail told us what you found in that bin.', mood: 'calm' },

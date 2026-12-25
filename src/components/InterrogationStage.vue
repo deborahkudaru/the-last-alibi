@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { ANY_ROOM, isPainted, paintedPerson } from '../art/painted'
 import { sfx } from '../audio/sound'
 import type { EvidenceId } from '../data/evidence'
-import type { Approach, Character, Line, Mood } from '../levels/types'
+import type { Bluff, Character, Line, Mood } from '../levels/types'
 import { settings } from '../settings'
 import { useCaseStore } from '../stores/case'
 import EvidenceArt from './EvidenceArt.vue'
@@ -114,7 +114,7 @@ function press() {
   reply.value = statement.value?.press ?? null
 }
 
-function say(kind: 'comfort' | 'bluff', approach: Approach & { works?: boolean }) {
+function say(kind: 'comfort' | 'bluff', approach: Bluff) {
   said.value.add(approach.say)
   reply.value = approach.reply
   if (kind === 'comfort') {
@@ -125,7 +125,7 @@ function say(kind: 'comfort' | 'bluff', approach: Approach & { works?: boolean }
     bluffs.value++
     jolt.value++
     sfx.sting()
-    effect.value = 'Your bluff worked. Listen to that statement again.'
+    effect.value = approach.effect ?? 'Your bluff worked. Listen to that statement again.'
   } else {
     kindness.value--
     trust.value--

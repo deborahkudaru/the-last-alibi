@@ -17,7 +17,7 @@ const props = defineProps<{
 }>()
 
 /** How far across their picture each face is, so it can be put in the middle. */
-const FACE: Partial<Record<Character, number>> = { Joshua: 0.47, Abigail: 0.52 }
+const FACE: Partial<Record<Character, number>> = { Joshua: 0.47, Abigail: 0.52, Emmanuel: 0.47 }
 const faceAt = (who: Character) => ({ '--face': FACE[who] ?? 0.5 })
 
 // Every pose stays on the page, so a change of mood is instant instead of waiting for a picture.
