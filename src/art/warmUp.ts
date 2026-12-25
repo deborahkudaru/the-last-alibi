@@ -67,9 +67,10 @@ async function warm(urls: string[], mine: number) {
   await Promise.all([lane(), lane(), lane()])
 }
 
-/** Fetches the room for a chapter while the player is still reading. */
-export async function warmRoom({ intro, search }: Level) {
+/** Fetches the room for a chapter while the player is still reading. The engine is one big file, so it only goes first when a room is sure to be next. */
+export async function warmRoom({ intro, search }: Level, next: boolean) {
   const mine = stopWarming()
+  if (next) void import('../game/createSearch').catch(() => {})
   await warm([...(intro.backdrop === 'room' ? [] : houses()), ...roomPictures(search)], mine)
   if (mine === trip) await import('../game/createSearch').catch(() => {})
 }

@@ -41,8 +41,8 @@ watch([() => caseStore.stage, () => waitingFor.value.length], async ([stage, wai
   await nextTick()
   // The page being looked at goes first.
   await Promise.allSettled([...document.images].map((image) => image.decode()))
-  if (['title', 'levels', 'board', 'results'].includes(stage)) await warmRoom(caseStore.nextUp ?? caseStore.level)
-  else if (stage === 'intro') await warmRoom(caseStore.level)
+  if (['title', 'levels', 'board', 'results'].includes(stage)) await warmRoom(caseStore.nextUp ?? caseStore.level, stage === 'title' && !caseStore.canContinue)
+  else if (stage === 'intro') await warmRoom(caseStore.level, true)
   else if (stage === 'search' || stage === 'closeUp') await warmTalk(caseStore.level)
 }, { immediate: true })
 </script>
