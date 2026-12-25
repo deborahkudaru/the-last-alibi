@@ -70,12 +70,4 @@ function choose() {
   filter: drop-shadow(0 3px 14px #04070bd9);
   @apply sm:text-[min(9.2vw,7.5rem)] short:text-6xl;
 }
-
-.link {
-  @apply min-h-11 cursor-pointer font-title text-xl font-bold text-paper [text-shadow:0_1px_8px_#000] short:text-lg;
-  text-decoration: underline transparent 1px;
-  text-underline-offset: 0.35em;
-  transition: color 0.15s, text-decoration-color 0.15s;
-  &:hover, &:focus-visible { @apply text-white; text-decoration-color: currentColor; }
-}
 </style>

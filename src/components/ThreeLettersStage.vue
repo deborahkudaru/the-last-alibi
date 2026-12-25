@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { paintedRoom } from '../art/painted'
 import { sfx } from '../audio/sound'
 
 const emit = defineEmits<{ done: [] }>()
@@ -66,7 +67,7 @@ function finish() {
 </script>
 
 <template>
-  <main class="flex h-dvh flex-col items-center justify-center gap-4 bg-[radial-gradient(#1a2744,#080c12)] p-4 short:gap-2 short:p-2">
+  <main class="flex h-dvh flex-col items-center justify-center gap-4 relative p-4 short:gap-2 short:p-2">
     <div class="text-center max-sm:pt-10 short:flex short:min-h-11 short:w-full short:items-center short:gap-4 short:pr-52 short:pl-2 short:text-left">
       <h1 class="font-display text-4xl text-frost max-sm:text-3xl short:text-xl short:whitespace-nowrap">Three letters</h1>
       <p class="mt-1 short:mt-0 short:text-sm short:leading-tight" aria-live="polite">{{ message }}</p>
@@ -82,14 +83,14 @@ function finish() {
       @pointercancel="drop"
     >
       <defs>
-        <radialGradient id="glow"><stop stop-color="#fff" /><stop offset=".45" stop-color="#cfe8ff" stop-opacity=".75" /><stop offset="1" stop-color="#b5cfe2" stop-opacity="0" /></radialGradient>
-        <linearGradient id="grey-streak"><stop stop-color="#3a4654" stop-opacity="0" /><stop offset=".5" stop-color="#3a4654" stop-opacity=".6" /><stop offset="1" stop-color="#3a4654" stop-opacity="0" /></linearGradient>
-        <g id="marks"><path d="M20 0h12v330H20z" fill="url(#grey-streak)" /><path d="M196 286q6-16 24-14 20 2 16 14-4 12-22 10-16 0-18-10z" fill="#3a4654" opacity=".4" /></g>
+        <radialGradient id="glow"><stop stop-color="#fff" /><stop offset=".45" stop-color="#ffe6b8" stop-opacity=".7" /><stop offset="1" stop-color="#ffcf8a" stop-opacity="0" /></radialGradient>
+        <linearGradient id="grey-streak"><stop stop-color="#3a3632" stop-opacity="0" /><stop offset=".5" stop-color="#3a3632" stop-opacity=".6" /><stop offset="1" stop-color="#3a3632" stop-opacity="0" /></linearGradient>
+        <g id="marks"><path d="M20 0h12v330H20z" fill="url(#grey-streak)" /><path d="M196 286q6-16 24-14 20 2 16 14-4 12-22 10-16 0-18-10z" fill="#3a3632" opacity=".4" /></g>
       </defs>
-      <path d="M0 0h960v540H0z" fill="#17233a" /><path d="M0 110h960M0 270h960M0 430h960" stroke="#0f182a" stroke-width="5" />
+      <image :href="paintedRoom('closeup-table')" width="960" height="540" />
       <ellipse cx="480" cy="315" rx="330" ry="270" fill="url(#glow)" opacity=".8" />
       <g :transform="`translate(${HOME.x} ${HOME.y})`">
-        <path :d="`M0 0h${PAGE.w}v${PAGE.h}H0z`" fill="#eaf2f9" />
+        <image :href="paintedRoom('paper')" width="250" height="330" preserveAspectRatio="none" />
         <text x="46" y="56" font-family="Courier New, monospace" font-weight="bold" font-size="17" fill="#1b2733"><tspan v-for="(t, i) in ['JOSHUA,', 'YOUR PARENTS DID', 'NOT DIE IN AN', 'ACCIDENT.']" :key="t" x="46" :dy="i ? 24 : 0">{{ t }}</tspan></text>
         <use href="#marks" />
         <text x="125" y="-14" text-anchor="middle" font-size="18" font-weight="bold" fill="#0f1a29" stroke="#eaf2f9" stroke-width="5" paint-order="stroke">Joshua's letter</text>
@@ -101,7 +102,7 @@ function finish() {
           @pointerdown.prevent="grab($event, i)"
         >
           <path v-if="!sheets[i]!.placed" :d="`M6 9h${PAGE.w}v${PAGE.h}H6z`" fill="#000" opacity=".4" />
-          <path :d="`M0 0h${PAGE.w}v${PAGE.h}H0z`" fill="#eaf2f9" :opacity="sheets[i]!.placed || i === held ? 0.55 : 1" :stroke="i === held ? '#b5cfe2' : '#b9cbdd'" stroke-width="3" />
+          <image :href="paintedRoom('paper')" width="250" height="330" preserveAspectRatio="none" :opacity="sheets[i]!.placed || i === held ? 0.55 : 1" /><path :d="`M0 0h${PAGE.w}v${PAGE.h}H0z`" fill="none" :stroke="i === held ? '#b5cfe2' : '#cbbca8'" stroke-width="2" />
           <text x="46" :y="i ? 172 : 168" :font-family="i ? 'Georgia, serif' : 'Courier New, monospace'" font-weight="bold" font-size="18" fill="#1b2733" :opacity="sheets[i]!.placed ? 0.5 : 1"><tspan v-for="(t, n) in letter.lines" :key="n" x="46" :y="(i ? 172 : 168) + n * 25">{{ t }}</tspan></text>
           <use href="#marks" />
           <text v-if="!sheets[i]!.placed" x="125" y="-14" text-anchor="middle" font-size="18" font-weight="bold" fill="#e8f1f9">{{ letter.name }}</text>

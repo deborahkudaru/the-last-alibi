@@ -95,6 +95,20 @@ body {
   &:hover:not(:disabled) { filter: brightness(1.06); }
 }
 
+/* A quieter choice, written straight onto the picture. */
+@utility link {
+  min-height: 2.75rem;
+  cursor: pointer;
+  font-family: var(--font-title);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-shadow: 0 1px 8px #000;
+  text-decoration: underline transparent 1px;
+  text-underline-offset: 0.35em;
+  transition: text-decoration-color 0.15s;
+  &:hover, &:focus-visible { text-decoration-color: currentColor; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
 }

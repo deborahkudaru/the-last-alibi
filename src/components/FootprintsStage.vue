@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { paintedRoom } from '../art/painted'
 import { sfx } from '../audio/sound'
 
 const emit = defineEmits<{ done: [] }>()
@@ -43,7 +44,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <main class="flex h-dvh flex-col items-center justify-center gap-4 bg-[radial-gradient(#16283c,#080c12)] p-4 short:gap-2 short:p-2">
+  <main class="flex h-dvh flex-col items-center justify-center gap-4 relative p-4 short:gap-2 short:p-2">
     <div class="text-center max-sm:pt-10 short:flex short:min-h-11 short:w-full short:items-center short:gap-4 short:pr-52 short:pl-2 short:text-left">
       <h1 class="font-display text-4xl text-frost max-sm:text-3xl short:text-xl short:whitespace-nowrap">Somebody walked in here</h1>
       <p class="mt-1 short:mt-0 short:text-sm short:leading-tight">Sweep your torch low across the floor to find the footprints.</p>
@@ -57,22 +58,22 @@ onBeforeUnmount(() => clearTimeout(timer))
       @pointerdown="look"
     >
       <defs>
-        <radialGradient id="torch"><stop stop-color="#e6f4ff" stop-opacity=".62" /><stop offset=".45" stop-color="#9ccbf0" stop-opacity=".26" /><stop offset="1" stop-color="#9ccbf0" stop-opacity="0" /></radialGradient>
-        <g id="print"><ellipse cy="-17" rx="14" ry="25" /><path d="M-10 14h20v13q-10 9-20 0z" /></g>
+        <radialGradient id="dark"><stop stop-color="#04060a" stop-opacity="0" /><stop offset=".07" stop-color="#04060a" stop-opacity=".12" /><stop offset=".19" stop-color="#04060a" stop-opacity=".78" /><stop offset="1" stop-color="#04060a" stop-opacity=".86" /></radialGradient>
+        <radialGradient id="torch"><stop stop-color="#ffe9c4" stop-opacity=".2" /><stop offset=".5" stop-color="#ffd9a0" stop-opacity=".08" /><stop offset="1" stop-color="#ffd9a0" stop-opacity="0" /></radialGradient>
+        <!-- Breaks up the edges and the middle, so it looks like dust and not like paint. -->
+        <filter id="dusty" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="4" seed="4" result="grain" /><feDisplacementMap in="SourceGraphic" in2="grain" scale="5" result="rough" /><feColorMatrix in="grain" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.5 0 0 0 -.02" result="holes" /><feComposite in="rough" in2="holes" operator="in" /><feGaussianBlur stdDeviation=".8" /></filter>
+        <g id="print" filter="url(#dusty)"><path d="M-1-46C10-46 17-34 16-20 15-8 11-2 10 6L-10 6C-12-3-17-12-16-24-15-37-9-46-1-46z" /><path d="M-10 14H10C12 24 11 36 0 37-11 36-12 24-10 14z" /></g>
       </defs>
-      <path d="M0 0h960v540H0z" fill="#121e2b" />
-      <path d="M0 108h960M0 216h960M0 324h960M0 432h960M120 0v540M240 0v540M360 0v540M480 0v540M600 0v540M720 0v540M840 0v540" stroke="#1e3144" stroke-width="4" />
-      <path d="M850 0h110v128z" fill="#3f6788" /><path d="M0 440h210v100H0z" fill="#20364c" /><path d="M0 440h210" stroke="#4d6f8c" stroke-width="6" />
-      <g fill="#8fb2cf" opacity=".16"><circle v-for="n in 60" :key="n" :cx="(n * 157) % 960" :cy="(n * 89) % 540" :r="1 + (n % 3)" /></g>
-      <circle :cx="light.x" :cy="light.y" r="190" fill="url(#torch)" class="transition-opacity duration-700" :class="{ 'opacity-0': finished }" />
+      <image :href="paintedRoom('closeup-floor')" width="960" height="540" />
+      <g class="transition-opacity duration-700" :class="{ 'opacity-0': finished }"><circle :cx="light.x" :cy="light.y" r="1150" fill="url(#dark)" /><circle :cx="light.x" :cy="light.y" r="190" fill="url(#torch)" /></g>
       <use
         v-for="(print, i) in PRINTS"
         :key="i"
         href="#print"
-        fill="#dcebf8"
+        fill="#c9b592"
         :transform="`translate(${print.x} ${print.y}) rotate(${print.angle})`"
         class="transition-opacity duration-300"
-        :opacity="found.has(i) ? 0.95 : 0"
+        :opacity="found.has(i) ? 0.9 : 0"
       />
     </svg>
     <div class="flex w-full max-w-xl items-center gap-4">

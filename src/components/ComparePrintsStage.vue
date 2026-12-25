@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { paintedRoom } from '../art/painted'
 import { sfx } from '../audio/sound'
 
 const emit = defineEmits<{ done: [] }>()
@@ -51,7 +52,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <main class="flex h-dvh flex-col items-center justify-center gap-4 bg-[radial-gradient(#163041,#080c12)] p-4 short:gap-2 short:p-2">
+  <main class="flex h-dvh flex-col items-center justify-center gap-4 relative p-4 short:gap-2 short:p-2">
     <div class="text-center max-sm:pt-10 short:flex short:min-h-11 short:w-full short:items-center short:gap-4 short:pr-52 short:pl-2 short:text-left">
       <h1 class="font-display text-4xl text-frost max-sm:text-3xl short:text-xl short:whitespace-nowrap">Which printer made this letter?</h1>
       <p class="mt-1 short:mt-0 short:text-sm short:leading-tight" aria-live="polite">{{ message }}</p>
@@ -64,23 +65,23 @@ onBeforeUnmount(() => clearTimeout(timer))
       @pointerdown="look"
     >
       <defs>
-        <linearGradient id="streak"><stop stop-color="#3a4654" stop-opacity="0" /><stop offset=".5" stop-color="#3a4654" stop-opacity=".55" /><stop offset="1" stop-color="#3a4654" stop-opacity="0" /></linearGradient>
+        <linearGradient id="streak"><stop stop-color="#3a3632" stop-opacity="0" /><stop offset=".5" stop-color="#3a3632" stop-opacity=".55" /><stop offset="1" stop-color="#3a3632" stop-opacity="0" /></linearGradient>
         <g id="flaws">
           <path d="M39 0h14v470H39z" fill="url(#streak)" />
-          <path d="M306 410q8-24 34-22 30 2 26 20-6 18-32 16-26 0-28-14z" fill="#3a4654" opacity=".45" /><path d="M318 414l50-10M316 404l44-10" stroke="#3a4654" stroke-width="4" opacity=".4" />
-          <path d="M64 242h320v8H64z" fill="#eaf2f9" />
+          <path d="M306 410q8-24 34-22 30 2 26 20-6 18-32 16-26 0-28-14z" fill="#3a3632" opacity=".45" /><path d="M318 414l50-10M316 404l44-10" stroke="#3a3632" stroke-width="4" opacity=".4" />
+          <path d="M64 242h320v8H64z" fill="#eae1d5" />
         </g>
       </defs>
-      <path d="M0 0h960v540H0z" fill="#1d3442" /><path d="M0 170h960M0 350h960" stroke="#152833" stroke-width="6" />
+      <image :href="paintedRoom('closeup-table')" width="960" height="540" />
       <text x="250" y="32" text-anchor="middle" font-size="20" font-weight="bold" fill="#e8f1f9">Joshua's letter</text><text x="710" y="32" text-anchor="middle" font-size="20" font-weight="bold" fill="#e8f1f9">Printer test page</text>
       <g :transform="`translate(${PAGES[0]!.x} ${PAGES[0]!.y})`">
-        <path d="M0 0h400v470H0z" fill="#eaf2f9" /><path d="M0 156h400M200 0v470" stroke="#c4d3e0" stroke-width="2" />
+        <path d="M7 10h400v470H7z" fill="#000" opacity=".45" /><image :href="paintedRoom('paper')" width="400" height="470" preserveAspectRatio="none" /><path d="M0 156h400M200 0v470" stroke="#b9a996" stroke-width="2" />
         <g font-family="Courier New, monospace" font-weight="bold" font-size="25" fill="#1b2733"><text x="72" y="76">JOSHUA,</text><text x="72" y="130">YOUR PARENTS DID</text><text x="72" y="164">NOT DIE IN AN</text><text x="72" y="198">ACCIDENT.</text><text x="72" y="256">ASK YOUR UNCLE WHO</text><text x="72" y="290">WAS PAID TO SAY SO.</text><text x="72" y="346">ASK HIM TONIGHT.</text></g>
-        <circle cx="330" cy="62" r="17" fill="#9fc0dc" opacity=".5" /><circle cx="354" cy="90" r="8" fill="#9fc0dc" opacity=".5" />
+        <circle cx="330" cy="62" r="17" fill="#8d7a63" opacity=".3" /><circle cx="354" cy="90" r="8" fill="#8d7a63" opacity=".3" />
         <use href="#flaws" />
       </g>
       <g :transform="`translate(${PAGES[1]!.x} ${PAGES[1]!.y})`">
-        <path d="M0 0h400v470H0z" fill="#eaf2f9" />
+        <path d="M7 10h400v470H7z" fill="#000" opacity=".45" /><image :href="paintedRoom('paper')" width="400" height="470" preserveAspectRatio="none" />
         <g font-family="Courier New, monospace" font-size="20" fill="#1b2733"><text x="72" y="60" font-weight="bold">PRINTER TEST</text><text x="72" y="88">Tuesday, 14:02</text></g>
         <g fill="#1b2733"><path v-for="n in 8" :key="n" :d="`M${72 + (n - 1) * 38} 120h30v70h-30z`" :opacity="n / 8" /></g>
         <path d="M72 212h290v68H72z" fill="#4c7fae" /><path d="M72 300h290M72 314h290M72 328h290M72 342h290M72 356h290" stroke="#1b2733" stroke-width="3" />

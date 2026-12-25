@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { paintedRoom } from '../art/painted'
 import { useCaseStore } from '../stores/case'
 import ComparePrintsStage from './ComparePrintsStage.vue'
 import DustStage from './DustStage.vue'
@@ -10,6 +11,7 @@ import ThreeLettersStage from './ThreeLettersStage.vue'
 import TornPageStage from './TornPageStage.vue'
 
 const STAGES = { dust: DustStage, footprints: FootprintsStage, torn: TornPageStage, compare: ComparePrintsStage, rice: RiceStage, letters: ThreeLettersStage }
+const PICTURES = { dust: 'shelf', footprints: 'floor', torn: 'table', compare: 'table', rice: 'rice', letters: 'table' }
 
 const caseStore = useCaseStore()
 const { closeUp: { kind, evidence }, accusation } = caseStore.level
@@ -22,6 +24,10 @@ function done() {
 </script>
 
 <template>
+  <!-- The same picture, out of focus, fills the rest of the screen. -->
+  <div class="fixed inset-0 overflow-hidden bg-night" aria-hidden="true">
+    <img :src="paintedRoom(`closeup-${PICTURES[kind]}`)" alt="" class="size-full scale-110 object-cover blur-xl brightness-[.32]" />
+  </div>
   <component :is="STAGES[kind]" @done="done" />
   <EvidenceCard v-if="showCard" :id="evidence" @close="caseStore.go(accusation ? 'accusation' : 'interrogation')" />
 </template>

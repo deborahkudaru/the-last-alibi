@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { paintedRoom } from '../art/painted'
 import { sfx } from '../audio/sound'
 
 const emit = defineEmits<{ done: [] }>()
@@ -96,7 +97,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <main class="flex h-dvh flex-col items-center justify-center gap-4 bg-[radial-gradient(#1a2440,#080c12)] p-4 short:gap-2 short:p-2">
+  <main class="flex h-dvh flex-col items-center justify-center gap-4 relative p-4 short:gap-2 short:p-2">
     <div class="text-center max-sm:pt-10 short:flex short:min-h-11 short:w-full short:items-center short:gap-4 short:pr-52 short:pl-2 short:text-left">
       <h1 class="font-display text-4xl text-frost max-sm:text-3xl short:text-xl short:whitespace-nowrap">Somebody tore this up</h1>
       <p class="mt-1 short:mt-0 short:text-sm short:leading-tight">Drag the pieces back together.</p>
@@ -117,13 +118,13 @@ onBeforeUnmount(() => clearTimeout(timer))
           <path d="M2 6q8 20 14 34Q30 14 40 2M54 34q3 3 0 3M72 42q4-20 10-38 24-6 22 8-4 14-28 12M112 34q-14-6-14 5t16-1l3-8q-3 10 6 10M126 40l4-12-1 6q8-10 11-4l-1 8q8-14 13-7l-1 9q6 0 12-6M0 52q80-12 170-4" />
         </g>
         <g id="page">
-          <path d="M0 0h500v360H0z" fill="#e4edf6" />
+          <image :href="paintedRoom('paper')" width="500" height="360" preserveAspectRatio="none" />
           <path d="M0 62h500M0 120h500M0 178h500M0 236h500M0 294h500M0 352h500" stroke="#a9c0d8" stroke-width="2" /><path d="M46 0v360" stroke="#d08a9a" stroke-width="2" />
           <g v-for="(row, r) in [8, 66, 124, 182, 240, 298]" :key="r"><use href="#signature" :x="62 + (r % 2) * 10" :y="row" /><use href="#signature" :x="282 - (r % 3) * 8" :y="row + 2" :opacity="r < 2 ? 0.75 : 1" /></g>
         </g>
       </defs>
-      <path d="M0 0h960v540H0z" fill="#232c49" /><path d="M0 130h960M0 272h960M0 410h960" stroke="#182038" stroke-width="5" />
-      <rect :x="PAGE.x" :y="PAGE.y" :width="PAGE.w" :height="PAGE.h" fill="#121a30" stroke="#5f77a6" stroke-width="3" stroke-dasharray="10 8" />
+      <image :href="paintedRoom('closeup-table')" width="960" height="540" />
+      <rect :x="PAGE.x" :y="PAGE.y" :width="PAGE.w" :height="PAGE.h" fill="#0006" stroke="#d9b98a88" stroke-width="3" stroke-dasharray="10 8" />
       <g :transform="`translate(${PAGE.x} ${PAGE.y})`">
         <g
           v-for="i in order"
@@ -134,7 +135,7 @@ onBeforeUnmount(() => clearTimeout(timer))
         >
           <path v-if="!pieces[i]!.placed" :d="SHAPES[i]!.path" fill="#000" opacity=".4" transform="translate(5 8)" />
           <g :clip-path="`url(#piece-${i})`"><use href="#page" /></g>
-          <path :d="SHAPES[i]!.path" fill="none" :stroke="i === held ? '#b5cfe2' : '#fff'" :stroke-width="i === held ? 4 : 1.5" />
+          <path :d="SHAPES[i]!.path" fill="none" :stroke="i === held ? '#b5cfe2' : '#fff8ea'" :stroke-width="i === held ? 4 : 1.5" />
         </g>
       </g>
     </svg>

@@ -12,8 +12,8 @@ const props = defineProps<{
   shot: 'wide' | 'medium' | 'close' | 'two'
   other?: Character
   otherMood?: Mood
-  /** Who is in the light. */
-  speaking: Character
+  /** Who is in the light. Nobody, when the lamp is off. */
+  speaking?: Character
 }>()
 
 /** Where each face is in its picture, across and down, so it can be put in the middle. */
