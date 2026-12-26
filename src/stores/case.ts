@@ -4,10 +4,11 @@ import { type CardId, DEDUCTIONS, findDeduction, PEOPLE, START_AT } from '../dat
 import { EVIDENCE, isEvidenceId, type EvidenceId } from '../data/evidence'
 import { evidenceBefore, evidenceIn, findLevel, LEVELS, neighbours } from '../levels'
 import type { EndingId, Level } from '../levels/types'
+import { countEvent } from '../visits'
 
 export const SAVE_KEY = 'the-last-alibi:save'
 
-const STAGES = ['title', 'levels', 'intro', 'search', 'closeUp', 'interrogation', 'accusation', 'epilogue', 'results', 'board'] as const
+const STAGES = ['title', 'levels', 'intro', 'search', 'closeUp', 'interrogation', 'accusation', 'epilogue', 'results', 'replay', 'board'] as const
 export type Stage = (typeof STAGES)[number]
 
 interface Save {
@@ -159,9 +160,18 @@ export const useCaseStore = defineStore('case', () => {
   }
 
   function go(next: Stage) {
-    if (next === 'results') best.value[levelId.value] = Math.max(total.value, best.value[levelId.value] ?? 0)
+    if (next === 'results') {
+      best.value[levelId.value] = Math.max(total.value, best.value[levelId.value] ?? 0)
+      countStep('finished', level.value)
+    }
     stage.value = next
     save()
+  }
+
+  /** Numbered, so the counter lists the suspects in order. */
+  function countStep(step: 'started' | 'finished', target: Level) {
+    const number = LEVELS.indexOf(target) + 1
+    countEvent(`${step}-${number}-${target.id}`, `Suspect ${number}: ${step}`)
   }
 
   /** Starts a level from its opening, with everything found in earlier levels. */
@@ -170,12 +180,23 @@ export const useCaseStore = defineStore('case', () => {
     levelId.value = target.id
     found.value = evidenceBefore(target)
     scores.value = { search: 0, interrogation: 0 }
+    countStep('started', target)
     go('intro')
   }
 
   function reachEnding(id: EndingId) {
+    countEvent(`ending-${id}`, `Reached the ending: ${id}`)
     endings.value = [...endings.value.filter((seen) => seen !== id), id]
   }
+
+  /** What really happened. Only offered to players who already know. */
+  const canReplay = computed(() => endings.value.includes('whole'))
+  let replayFrom: Stage = 'levels'
+  function startReplay() {
+    replayFrom = stage.value
+    go('replay')
+  }
+  const endReplay = () => go(replayFrom)
 
   function addEvidence(id: EvidenceId) {
     if (found.value.includes(id)) return
@@ -205,6 +226,6 @@ export const useCaseStore = defineStore('case', () => {
   return {
     stage, level, nextLevel, found, scores, best, notebook, total, canContinue,
     nextUp, boardCards, strings, openDeductions, provenCount, isProven, cardAt, moveCard, addString, cutString, save,
-    endings, finale, reachEnding, isUnlocked, go, play, addEvidence, reset, resume,
+    endings, finale, reachEnding, canReplay, startReplay, endReplay, isUnlocked, go, play, addEvidence, reset, resume,
   }
 })

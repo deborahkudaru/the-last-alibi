@@ -22,6 +22,7 @@ const title = computed(() => ({
   closeUp: 'A closer look',
   interrogation: level.interrogation?.suspect,
   accusation: 'The accusation',
+  replay: 'What really happened',
 }[props.stage as string] ?? level.title))
 
 let gone = false

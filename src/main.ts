@@ -1,6 +1,7 @@
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 import App from './App.vue'
+import { countVisit } from './visits'
 import '@fontsource/im-fell-double-pica-sc/latin-400.css'
 import '@fontsource/alegreya/latin-500.css'
 import '@fontsource/alegreya/latin-500-italic.css'
@@ -23,3 +24,4 @@ app.config.errorHandler = (error) => {
 }
 
 app.mount('#app')
+countVisit()

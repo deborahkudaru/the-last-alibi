@@ -87,8 +87,9 @@ onBeforeUnmount(() => {
         <div class="flex flex-wrap items-center justify-end gap-x-6 gap-y-1 max-sm:w-full max-sm:justify-center">
           <button type="button" class="link" @click="caseStore.play(level)">Play again</button>
           <button type="button" class="link" @click="caseStore.go('board')">Your board<template v-if="waiting"> ({{ waiting }} to connect)</template></button>
-          <button v-if="finale" type="button" class="btn btn-main max-sm:order-first max-sm:w-full" @click="caseStore.go('accusation')">Change your accusation</button>
-          <button v-else-if="caseStore.nextLevel" type="button" class="btn btn-main max-sm:order-first max-sm:w-full" @click="caseStore.play(caseStore.nextLevel)">{{ nextLabel(caseStore.nextLevel) }}</button>
+          <button v-if="finale" type="button" :class="caseStore.canReplay ? 'link' : 'btn btn-main max-sm:order-first max-sm:w-full'" @click="caseStore.go('accusation')">Change your accusation</button>
+          <button v-if="finale && caseStore.canReplay" type="button" class="btn btn-main max-sm:order-first max-sm:w-full" @click="caseStore.startReplay()">What really happened</button>
+          <button v-if="!finale && caseStore.nextLevel" type="button" class="btn btn-main max-sm:order-first max-sm:w-full" @click="caseStore.play(caseStore.nextLevel)">{{ nextLabel(caseStore.nextLevel) }}</button>
         </div>
       </div>
     </section>

@@ -70,6 +70,7 @@ function restart() {
           <button v-if="caseStore.stage !== 'title'" type="button" class="btn" @click="confirming = true">Erase everything</button>
         </template>
       </div>
+      <p class="text-sm opacity-70">Visits are counted without cookies or names.</p>
     </div>
   </GameDialog>
 </template>

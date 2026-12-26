@@ -1,4 +1,5 @@
 import { PEOPLE } from '../data/board'
+import { REPLAY } from '../levels/replay'
 import type { Character, Level, Mood, SearchScene } from '../levels/types'
 import type { Stage } from '../stores/case'
 import { MOODS, objectUrl, paintedPerson, paintedRoom } from './painted'
@@ -51,6 +52,7 @@ export function pagePictures(stage: Stage, level: Level, pinned: string[]): stri
     case 'accusation': return [search.painting.talk, ...people('nervous')]
     case 'epilogue': return houses('house-dawn')
     case 'results': return interrogation ? talkPictures(search, [interrogation.suspect]) : houses('house-dawn')
+    case 'replay': return [...new Set(REPLAY.flatMap((m) => [paintedRoom(`${m.room}-talk`)!, paintedPerson(m.who, m.mood)!, paintedPerson(m.other ?? m.who, m.other ? 'calm' : m.mood)!, objectUrl(m.clue)]))]
     case 'board': return [...people('calm'), ...pinned.map(objectUrl)]
     default: return []
   }

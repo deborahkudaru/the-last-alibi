@@ -162,12 +162,13 @@ onBeforeUnmount(() => {
         <div class="mt-1 flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
           <button v-if="unlocked" type="button" class="btn px-6!" :class="{ 'btn-main': !best }" @click="start(shot.level)">{{ startLabel }}</button>
           <button v-else-if="caseStore.nextUp" type="button" class="btn" @click="show(nextIndex)">{{ firstLabel }}</button>
+          <button v-if="shot.level.accusation?.finale && caseStore.canReplay" type="button" class="btn btn-main" @click="caseStore.startReplay()">What really happened</button>
           <span v-if="best" class="flex items-center gap-3"><StarRow :earned="earned" /> Best score {{ best }}</span>
         </div>
       </div>
 
       <nav aria-label="Choose a suspect">
-        <ol class="flex justify-center gap-3 max-sm:gap-1.5">
+        <ol class="flex justify-center gap-3 max-sm:gap-1.5 short:gap-1">
           <li v-for="(scene, i) in scenes" :key="scene.tab">
             <button type="button" class="photo group" :aria-current="shown === i" @click="show(i)">
               <span class="frame"><img :src="scene.thumb" alt="" :class="[scene.alone ? 'face' : 'size-full object-cover', { 'brightness-0': scene.hidden && scene.alone, 'brightness-30': scene.hidden && !scene.alone }]" /></span>
@@ -246,7 +247,7 @@ onBeforeUnmount(() => {
 @keyframes lamp-people { from { filter: brightness(0.25); } }
 
 .photo {
-  @apply flex min-h-11 cursor-pointer whitespace-nowrap flex-col items-center gap-1 font-title text-base leading-none font-bold text-paper/80 max-sm:text-[13px] short:justify-center short:px-1.5;
+  @apply flex min-h-11 cursor-pointer whitespace-nowrap flex-col items-center gap-1 font-title text-base leading-none font-bold text-paper/80 max-sm:text-[13px] short:justify-center short:px-1;
   .frame { @apply block size-16 overflow-hidden rounded-[3px] border border-edge bg-[radial-gradient(#4e6070,#1b242c)] max-sm:size-13 short:hidden; transition: border-color 0.15s, box-shadow 0.15s; }
   .face { width: 250%; max-width: none; transform: translate(-29%, -2%); }
   &:hover { @apply text-paper; .frame { @apply border-frost; } }

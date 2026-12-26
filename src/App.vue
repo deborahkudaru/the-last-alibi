@@ -11,6 +11,7 @@ import InterrogationStage from './components/InterrogationStage.vue'
 import IntroStage from './components/IntroStage.vue'
 import LevelsStage from './components/LevelsStage.vue'
 import LoadingPage from './components/LoadingPage.vue'
+import ReplayStage from './components/ReplayStage.vue'
 import ResultsStage from './components/ResultsStage.vue'
 import SearchStage from './components/SearchStage.vue'
 import SettingsDialog from './components/SettingsDialog.vue'
@@ -57,10 +58,11 @@ watch([() => caseStore.stage, () => waitingFor.value.length], async ([stage, wai
   <InterrogationStage v-else-if="caseStore.stage === 'interrogation'" />
   <AccusationStage v-else-if="caseStore.stage === 'accusation'" />
   <BoardStage v-else-if="caseStore.stage === 'board'" />
+  <ReplayStage v-else-if="caseStore.stage === 'replay'" />
   <ResultsStage v-else />
 
   <div v-if="!waitingFor.length" class="fixed top-3 right-3 z-30 flex gap-2 short:top-1.5 short:right-1.5">
-    <button v-if="!['title', 'levels', 'board'].includes(caseStore.stage)" type="button" class="btn rounded-full! px-4! text-base!" @click="panel = 'notebook'">
+    <button v-if="!['title', 'levels', 'board', 'replay'].includes(caseStore.stage)" type="button" class="btn rounded-full! px-4! text-base!" @click="panel = 'notebook'">
       Notebook ({{ caseStore.found.length }})
     </button>
     <button type="button" class="btn grid size-11 place-items-center rounded-full! p-0!" aria-label="Settings" title="Settings" @click="panel = 'settings'">
