@@ -14,10 +14,12 @@ const props = defineProps<{
   otherMood?: Mood
   /** Who is in the light. Nobody, when the lamp is off. */
   speaking?: Character
+  /** Their mood will not change, so the other poses are not fetched. */
+  still?: boolean
 }>()
 
 // Every pose stays on the page, so a change of mood is instant instead of waiting for a picture.
-const poses = MOODS.map((mood) => ({ mood, url: paintedPerson(props.suspect, mood)! }))
+const poses = (props.still ? [props.mood] : MOODS).map((mood) => ({ mood, url: paintedPerson(props.suspect, mood)! }))
 const guest = computed(() => (props.shot === 'two' && props.other ? { who: props.other, url: paintedPerson(props.other, props.otherMood ?? 'calm')! } : undefined))
 </script>
 

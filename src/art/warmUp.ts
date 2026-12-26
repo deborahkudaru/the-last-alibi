@@ -1,5 +1,5 @@
 import { PEOPLE } from '../data/board'
-import { REPLAY } from '../levels/replay'
+import { type Moment, REPLAY } from '../levels/replay'
 import type { Character, Level, Mood, SearchScene } from '../levels/types'
 import type { Stage } from '../stores/case'
 import { MOODS, objectUrl, paintedPerson, paintedRoom } from './painted'
@@ -38,6 +38,9 @@ const talkPictures = (search: SearchScene, who: Character[]) => [search.painting
 const CLOSE_UPS = { dust: ['shelf'], footprints: ['floor'], torn: ['table'], compare: ['table'], rice: ['rice', 'rice-found'], letters: ['table'] }
 const houses = (...more: string[]) => ['house', 'house-dark', ...more].map((id) => paintedRoom(id)!)
 
+export const momentPictures = ({ room, who, mood, other, clue }: Moment) =>
+  [paintedRoom(`${room}-talk`)!, paintedPerson(who, mood)!, ...(other ? [paintedPerson(other, 'calm')!] : []), objectUrl(clue)]
+
 /** What a page cannot open without. A search has its own door to wait behind. */
 export function pagePictures(stage: Stage, level: Level, pinned: string[]): string[] {
   const { search, intro, closeUp, interrogation } = level
@@ -52,7 +55,7 @@ export function pagePictures(stage: Stage, level: Level, pinned: string[]): stri
     case 'accusation': return [search.painting.talk, ...people('nervous')]
     case 'epilogue': return houses('house-dawn')
     case 'results': return interrogation ? talkPictures(search, [interrogation.suspect]) : houses('house-dawn')
-    case 'replay': return [...new Set(REPLAY.flatMap((m) => [paintedRoom(`${m.room}-talk`)!, paintedPerson(m.who, m.mood)!, paintedPerson(m.other ?? m.who, m.other ? 'calm' : m.mood)!, objectUrl(m.clue)]))]
+    case 'replay': return momentPictures(REPLAY[0]!)
     case 'board': return [...people('calm'), ...pinned.map(objectUrl)]
     default: return []
   }
@@ -76,6 +79,9 @@ export async function warmRoom({ intro, search }: Level, next: boolean) {
   await warm([...(intro.backdrop === 'room' ? [] : houses()), ...roomPictures(search)], mine)
   if (mine === trip) await import('../game/createSearch').catch(() => {})
 }
+
+/** The rest of the night, in order, while the player reads. */
+export const warmReplay = () => warm(REPLAY.flatMap(momentPictures), stopWarming())
 
 /** Fetches the hands-on puzzle and then the questioning while the player is still searching. */
 export async function warmTalk(level: Level) {

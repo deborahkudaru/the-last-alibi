@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { allHere, pagePictures, stopWarming, warmRoom, warmTalk } from './art/warmUp'
+import { allHere, pagePictures, stopWarming, warmReplay, warmRoom, warmTalk } from './art/warmUp'
 import AccusationStage from './components/AccusationStage.vue'
 import BoardStage from './components/BoardStage.vue'
 import CloseUpStage from './components/CloseUpStage.vue'
@@ -42,7 +42,8 @@ watch([() => caseStore.stage, () => waitingFor.value.length], async ([stage, wai
   await nextTick()
   // The page being looked at goes first.
   await Promise.allSettled([...document.images].map((image) => image.decode()))
-  if (['title', 'levels', 'board', 'results'].includes(stage)) await warmRoom(caseStore.nextUp ?? caseStore.level, stage === 'title' && !caseStore.canContinue)
+  if (caseStore.canReplay && ['levels', 'results', 'replay'].includes(stage)) await warmReplay()
+  else if (['title', 'levels', 'board', 'results'].includes(stage)) await warmRoom(caseStore.nextUp ?? caseStore.level, stage === 'title' && !caseStore.canContinue)
   else if (stage === 'intro') await warmRoom(caseStore.level, true)
   else if (stage === 'search' || stage === 'closeUp') await warmTalk(caseStore.level)
 }, { immediate: true })

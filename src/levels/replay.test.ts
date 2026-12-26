@@ -1,12 +1,9 @@
 import { expect, it } from 'vitest'
-import { pagePictures } from '../art/warmUp'
-import { findLevel } from '.'
+import { momentPictures } from '../art/warmUp'
 import { REPLAY } from './replay'
 
 it('has a picture for every moment of the night', () => {
-  const needed = pagePictures('replay', findLevel('finale')!, [])
-  expect(needed.length).toBeGreaterThan(REPLAY.length)
-  expect(needed.every(Boolean)).toBe(true)
+  for (const moment of REPLAY) expect(momentPictures(moment).every(Boolean), moment.time).toBe(true)
 })
 
 it('shows the night in order', () => {

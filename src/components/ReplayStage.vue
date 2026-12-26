@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { paintedRoom } from '../art/painted'
+import { allHere, loadAll, momentPictures } from '../art/warmUp'
 import { sfx } from '../audio/sound'
 import { EVIDENCE } from '../data/evidence'
 import { REPLAY } from '../levels/replay'
@@ -16,9 +17,22 @@ const index = ref(0)
 const moment = computed(() => REPLAY[index.value]!)
 const { shown, done, finish } = useTypewriter(() => moment.value.text, () => sfx.letter('You'))
 
-function next() {
+/** The next pictures are not here yet. A second tap goes on without them. */
+const waiting = ref(false)
+
+onBeforeUnmount(() => { waiting.value = false })
+
+async function next() {
   if (!done.value) return finish()
-  if (index.value === REPLAY.length - 1) return caseStore.endReplay()
+  const now = index.value
+  if (now === REPLAY.length - 1) return caseStore.endReplay()
+  const needed = momentPictures(REPLAY[now + 1]!)
+  if (!waiting.value && !allHere(needed)) {
+    waiting.value = true
+    await loadAll(needed)
+    if (!waiting.value || index.value !== now) return
+  }
+  waiting.value = false
   const wasDark = moment.value.dark
   index.value++
   if (moment.value.shock) sfx.sting()
@@ -33,7 +47,7 @@ function next() {
     <h1 class="sr-only">What really happened</h1>
     <PaintedShot
       :key="index" :room="paintedRoom(`${moment.room}-talk`)!" :suspect="moment.who" :mood="moment.mood"
-      :shot="moment.other ? 'two' : 'medium'" :other="moment.other" :speaking="moment.who"
+      :shot="moment.other ? 'two' : 'medium'" :other="moment.other" :speaking="moment.who" still
     />
     <div v-if="moment.dark" class="absolute inset-0 bg-[#050b16]/45" />
 
@@ -57,7 +71,7 @@ function next() {
             <span class="mt-1 block">{{ EVIDENCE[moment.clue].name }}</span>
           </span>
         </span>
-        <span class="mt-1 block text-sm text-paper/85 short:mt-0">{{ done ? 'Tap to continue' : 'Tap to skip' }}</span>
+        <span class="mt-1 block text-sm text-paper/85 short:mt-0">{{ waiting ? 'Loading the next part' : done ? 'Tap to continue' : 'Tap to skip' }}</span>
       </span>
     </button>
     <button type="button" class="btn absolute top-3 left-3" @click="caseStore.endReplay()">Skip</button>
