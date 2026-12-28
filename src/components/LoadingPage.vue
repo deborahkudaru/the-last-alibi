@@ -11,6 +11,8 @@ const { level } = useCaseStore()
 /** Quick loads stay a plain cut to black. Once the lamp is showing, it stays long enough to be seen. */
 const HIDDEN = 250
 const SHOWN = 700
+/** The title page is only a picture and some buttons. On a slow connection it opens without waiting, and the picture follows. */
+const TITLE_WAITS = 3000
 
 const done = ref(0)
 const failed = ref(false)
@@ -42,9 +44,11 @@ async function load() {
 const retry = () => failed.value && load()
 window.addEventListener('online', retry)
 void load()
+const enough = props.stage === 'title' ? setTimeout(() => emit('ready'), TITLE_WAITS) : undefined
 onBeforeUnmount(() => {
   gone = true
   clearTimeout(timer)
+  clearTimeout(enough)
   window.removeEventListener('online', retry)
 })
 </script>
