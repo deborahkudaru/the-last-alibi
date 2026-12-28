@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { objectUrl, paintedPerson } from '../art/painted'
-import { PEOPLE } from '../data/board'
 import { EVIDENCE } from '../data/evidence'
 import { LIST_SLOTS } from '../game/searchRound'
-import { evidenceBefore, evidenceIn, findLevel, LEVELS } from '.'
+import { evidenceBefore, evidenceIn, findLevel, LEVELS, peopleIn, STORIES, storyOf } from '.'
 
 // These run on every level, so a new one cannot be added in a state the player could get stuck in.
 describe.each(LEVELS)('level: $title', (level) => {
@@ -54,6 +53,13 @@ describe.each(LEVELS)('level: $title', (level) => {
     }
   })
 
+  it.runIf(level.help)('helps with everything a player can get stuck on, and never names anybody', () => {
+    const { search, rounds = [] } = level.help!
+    expect(Object.keys(search).sort()).toEqual(targets.map((t) => t.id).sort())
+    expect(rounds).toHaveLength(level.interrogation?.rounds.length ?? 0)
+    for (const text of [...Object.values(search), ...rounds.flat()]) for (const who of peopleIn(storyOf(level))) expect(text).not.toContain(who)
+  })
+
   it.runIf(level.interrogation)('has the suspect speaking every statement and reply', () => {
     const { rounds, suspect, wrong } = level.interrogation!
     for (const line of [...rounds.flatMap((r) => r.testimony), ...rounds.flatMap((r) => r.testimony.map((s) => s.press)), ...Object.values(wrong)]) {
@@ -69,7 +75,7 @@ describe.each(LEVELS)('level: $title', (level) => {
 
   it.runIf(level.accusation)('has an answer for everybody, and can be proven', () => {
     const { killer, choices, wrong, questions, confession, epilogue, finale } = level.accusation!
-    expect([killer, ...Object.keys(wrong)].sort()).toEqual([...(choices ?? PEOPLE)].sort())
+    expect([killer, ...Object.keys(wrong)].sort()).toEqual([...(choices ?? peopleIn(storyOf(level)))].sort())
     for (const { claim, proof, hit, miss } of questions) {
       expect([claim.who, miss.who]).toEqual([killer, killer])
       expect(proof.length).toBeGreaterThan(0)
@@ -82,10 +88,26 @@ describe.each(LEVELS)('level: $title', (level) => {
   })
 })
 
+describe('the stories', () => {
+  it('never share a chapter, a person or evidence, because saves and the board go by name', () => {
+    const names = STORIES.flatMap((story) => [...peopleIn(story), ...story.levels.map((l) => l.id), ...story.levels.flatMap(evidenceIn)])
+    expect(new Set(names).size).toBe(names.length)
+  })
+
+  it('keep the lines that the end of the owambe depends on', () => {
+    const lines = findLevel('dressing-room')!.interrogation!.rounds.at(-1)!.breakdown
+    expect(lines.at(-1)).toEqual({ who: 'Simi', text: 'Somebody in green lace. With ugly shoes.' })
+    expect(lines.some((l) => l.who === 'Yinka' && l.text.includes('That lace! It scratches you under the arms like a cat.'))).toBe(true)
+    expect(findLevel('vip-lounge')!.interrogation!.rounds[0]!.testimony[0]!.text).toBe('Darling, you can cross me off. Look at me.')
+    expect(findLevel('vip-lounge')!.interrogation!.opening.at(-1)!.text).toContain('looking left and right')
+  })
+})
+
 describe('the case', () => {
   it('asks for the motive last, because the best ending depends on it', () => {
     const { questions } = findLevel('finale')!.accusation!
     expect(questions.at(-1)!.proof).toContain('family-photo')
+    expect(findLevel('backstage')!.accusation!.questions.at(-1)!.proof).toContain('house-advert')
   })
 
   it('uses every piece of evidence once', () => {

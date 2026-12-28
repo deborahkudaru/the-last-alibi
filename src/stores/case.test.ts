@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { evidenceIn } from '../levels'
+import { evidenceIn, STORIES } from '../levels'
+import { DRESSING_ROOM } from '../levels/dressingRoom'
 import { KITCHEN } from '../levels/kitchen'
 import { STUDY } from '../levels/study'
 import { SAVE_KEY, useCaseStore } from './case'
@@ -105,6 +106,27 @@ describe('case store', () => {
     expect(store.isProven('Abigail', 'key-register')).toBe(false)
     store.best['living-room'] = 3000
     expect(store.isProven('Abigail', 'key-register')).toBe(true)
+  })
+
+  it('keeps every story in its own save', () => {
+    const store = finishStudy(3000)
+    store.openStory(STORIES[1]!)
+    expect(store).toMatchObject({ stage: 'title', canContinue: false, best: {}, found: [] })
+    store.play(DRESSING_ROOM)
+    store.addEvidence('betting-slips')
+    store.leave()
+
+    // The next visit opens on the story that was played last, in the same place.
+    const after = freshStore()
+    expect(after).toMatchObject({ stage: 'title', canContinue: true })
+    after.resume()
+    expect(after).toMatchObject({ stage: 'intro', found: ['betting-slips'] })
+    expect(after.boardCards).toEqual(['Dapo', 'Gbenga', 'Yinka', 'Risikat', 'mama-lace', 'betting-slips'])
+
+    after.reset()
+    after.openStory(STORIES[0]!)
+    expect(after.best).toEqual({ study: 3000 })
+    expect(after.isUnlocked(KITCHEN)).toBe(true)
   })
 
   it('ignores a damaged board but keeps the rest of the save', () => {

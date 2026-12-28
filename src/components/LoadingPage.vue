@@ -6,7 +6,7 @@ import LoadingBar from './LoadingBar.vue'
 
 const props = defineProps<{ stage: Stage; pictures: string[] }>()
 const emit = defineEmits<{ ready: [] }>()
-const { level } = useCaseStore()
+const { level, story } = useCaseStore()
 
 /** Quick loads stay a plain cut to black. Once the lamp is showing, it stays long enough to be seen. */
 const HIDDEN = 250
@@ -18,7 +18,7 @@ const done = ref(0)
 const failed = ref(false)
 const progress = computed(() => done.value / props.pictures.length)
 const title = computed(() => ({
-  title: 'The Last Alibi',
+  title: story.title,
   levels: 'The suspects',
   board: 'Your board',
   closeUp: 'A closer look',

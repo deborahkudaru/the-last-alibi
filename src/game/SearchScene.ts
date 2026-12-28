@@ -10,6 +10,7 @@ const TORCH_REACH = 130
 const DRAG_START = 9 // how far a finger moves before a tap becomes a drag
 const TIDY_EVERY = 8 // seconds
 const TIDY_PAIRS = 3
+const BALLOON = { count: 30, size: 104 }
 const STEPS = { quiet: 7, warning: 1.3, danger: 2.6 } // seconds
 
 /** Every room is drawn at this size, then scaled to the screen. */
@@ -52,6 +53,7 @@ export class SearchScene extends Phaser.Scene {
   private listening = false
   /** Where every drawn object is now. */
   private places = new Map<string, { x: number; y: number; size: number }>()
+  private balloons: Phaser.GameObjects.Image[] = []
   private lastSecond = -1
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -253,12 +255,25 @@ export class SearchScene extends Phaser.Scene {
     const target = this.round.listed.find((t) => t !== null)
     if (!target) return false
     this.hintReadyAt = this.seconds + HINT_RECHARGE
+    this.ring(target)
+    this.callbacks.onChange()
+    return true
+  }
+
+  /** The same help as a hint, but nobody had to ask, and the hint is still there to use. */
+  pointAt(id: string): boolean {
+    const target = this.round.listed.find((t) => t?.id === id)
+    // Not while the lamp is out, or while taps are dangerous.
+    if (!target || this.frozen || this.covered || this.listening) return false
+    this.ring(target)
+    return true
+  }
+
+  private ring(target: Target) {
     if (!this.clear) this.aim(target.x, target.y)
     this.showOnScreen(target.x, target.y)
     const ring = this.add.circle(target.x, target.y, target.size).setStrokeStyle(6, 0xbfe2ff).setDepth(65).setScale(2.4)
     this.tweens.add({ targets: ring, scale: 0.8, duration: 550, yoyo: true, repeat: 1, onComplete: () => ring.destroy() })
-    this.callbacks.onChange()
-    return true
   }
 
   update() {
@@ -327,6 +342,7 @@ export class SearchScene extends Phaser.Scene {
       this.callbacks.onMiss()
       return this.callbacks.onChange()
     }
+    if (this.pop(x, y)) return
     const result = this.round.tap(x, y, this.seconds)
     if (result.type === 'miss') {
       if (settings.shake) this.cameras.main.shake(130, 0.004)
@@ -375,6 +391,43 @@ export class SearchScene extends Phaser.Scene {
     this.tweens.add({ targets: label, y: label.y - 55, alpha: 0, delay: 350, duration: 650, onComplete: () => label.destroy() })
   }
 
+  /** They cover whatever is still to be found, and some of the rest. Only the balloons move. */
+  private dropBalloons() {
+    const { width, height } = SCENE
+    const spots = this.round.listed.flatMap((t) => (t ? [{ x: t.x, y: t.y }] : []))
+    while (spots.length < BALLOON.count) spots.push({ x: 40 + Math.random() * (width - 80), y: 250 + Math.random() * (height - 290) })
+    for (const [i, spot] of spots.entries()) {
+      const x = spot.x + (Math.random() - 0.5) * 26
+      const y = spot.y + (Math.random() - 0.5) * 20
+      const size = BALLOON.size * (0.85 + Math.random() * 0.3)
+      const balloon = this.add.image(x, y, `balloon-${i % 3 === 0 ? 'white' : 'pink'}`).setDisplaySize(size, size * 1.15).setAngle((Math.random() - 0.5) * 36).setDepth(30 + i / 100)
+      this.balloons.push(balloon)
+      if (this.calm) continue
+      balloon.setPosition(x + (Math.random() - 0.5) * 160, -80)
+      this.tweens.add({ targets: balloon, x, y, delay: i * 45, duration: 1100 + Math.random() * 700, ease: 'Sine.easeOut' })
+    }
+  }
+
+  /** Pops the balloon in front, if there is one under the tap. It costs nothing. */
+  private pop(x: number, y: number) {
+    const hit = [...this.balloons].reverse().find((b) => Math.hypot((b.x - x) / b.displayWidth, (b.y - y) / b.displayHeight) < 0.46)
+    if (!hit) return false
+    this.balloons = this.balloons.filter((b) => b !== hit)
+    this.tweens.killTweensOf(hit)
+    this.sparks.explode(10, hit.x, hit.y)
+    hit.destroy()
+    this.callbacks.onTwist()
+    return true
+  }
+
+  private clearBalloons() {
+    for (const balloon of this.balloons) {
+      this.tweens.killTweensOf(balloon)
+      this.tweens.add({ targets: balloon, y: balloon.y + 60, alpha: 0, duration: 450, onComplete: () => balloon.destroy() })
+    }
+    this.balloons = []
+  }
+
   /** The lamp goes out, and some things are somewhere else when it comes back. Nothing is ever seen moving. */
   private tidy() {
     this.covered = true
@@ -418,17 +471,24 @@ export class SearchScene extends Phaser.Scene {
       this.callbacks.onBlackout(!clear)
       return
     }
+    if (this.level.blackout.kind === 'balloons') {
+      if (clear) this.clearBalloons()
+      else this.dropBalloons()
+      this.callbacks.onBlackout(!clear)
+      return
+    }
     if (this.level.blackout.kind === 'tidy') {
       this.tidyAt = clear ? Infinity : this.seconds + 1.5
       this.callbacks.onBlackout(!clear)
       return
     }
     this.clear = clear
-    // Dust is in the air, not in the light.
+    // Dust and smoke are in the air, not in the light.
     const { kind } = this.level.blackout
-    if (this.room && kind !== 'dust') {
+    if (this.room && kind !== 'dust' && kind !== 'smoke') {
       if (kind === 'flicker') this.room.flicker(!clear)
       else if (kind === 'match') this.room.match(!clear, this.callbacks.onTwist)
+      else if (kind === 'party') this.room.party(!clear)
       else this.room.setPower(clear)
       return this.callbacks.onBlackout(!clear)
     }
@@ -457,15 +517,37 @@ export class SearchScene extends Phaser.Scene {
     light.context.fillRect(0, 0, 128, 128)
     light.refresh()
 
+    for (const [name, [shine, body, edge]] of Object.entries({ pink: ['#ffd3ea', '#e8489f', '#8c1a5c'], white: ['#ffffff', '#ecdfe2', '#a08d97'] })) {
+      const balloon = this.textures.createCanvas(`balloon-${name}`, 192, 220)!
+      const { context: c } = balloon
+      const skin = c.createRadialGradient(72, 62, 6, 96, 96, 100)
+      skin.addColorStop(0, shine!)
+      skin.addColorStop(0.3, body!)
+      skin.addColorStop(1, edge!)
+      c.fillStyle = skin
+      c.beginPath()
+      c.ellipse(96, 98, 84, 94, 0, 0, Math.PI * 2)
+      c.fill()
+      c.beginPath()
+      c.moveTo(96, 186); c.lineTo(108, 208); c.lineTo(84, 208)
+      c.closePath()
+      c.fill()
+      c.fillStyle = 'rgba(255,255,255,.6)'
+      c.beginPath()
+      c.ellipse(66, 52, 13, 24, 0.6, 0, Math.PI * 2)
+      c.fill()
+      balloon.refresh()
+    }
+
     // Drawn at twice the scene size, so it still covers the room with the torch in a corner.
     const { width, height } = SCENE
     const dark = this.textures.createCanvas('darkness', width, height)!
-    const dust = this.level.blackout.kind === 'dust'
-    const colour = dust ? '158,134,104' : '3,6,12'
-    gradient = dark.context.createRadialGradient(width / 2, height / 2, 20, width / 2, height / 2, dust ? 120 : 95)
+    const air = ({ dust: '158,134,104', smoke: '104,106,112' } as Partial<Record<string, string>>)[this.level.blackout.kind]
+    const colour = air ?? '3,6,12'
+    gradient = dark.context.createRadialGradient(width / 2, height / 2, 20, width / 2, height / 2, air ? 120 : 95)
     gradient.addColorStop(0, `rgba(${colour},0)`)
     gradient.addColorStop(0.6, `rgba(${colour},.25)`)
-    gradient.addColorStop(1, `rgba(${colour},${dust ? 0.93 : 0.965})`)
+    gradient.addColorStop(1, `rgba(${colour},${air ? 0.93 : 0.965})`)
     dark.context.fillStyle = gradient
     dark.context.fillRect(0, 0, width, height)
     dark.refresh()

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import { sfx } from '../audio/sound'
-import { BOARD, cardSize, type CardId, findDeduction, PEOPLE } from '../data/board'
-import { EVIDENCE, isEvidenceId } from '../data/evidence'
-import { LEVELS, nextLabel } from '../levels'
+import { BOARD, cardSize, type CardId, findDeduction, isVictim } from '../data/board'
+import { type Evidence, EVIDENCE, isEvidenceId } from '../data/evidence'
+import { nextLabel } from '../levels'
 import type { Character } from '../levels/types'
 import { useCaseStore } from '../stores/case'
 import EvidenceArt from './EvidenceArt.vue'
@@ -19,16 +19,17 @@ const dragging = ref<CardId | null>(null)
 const START_TEXT = 'Tap two things that belong together to tie a string between them. Drag to move things around.'
 const message = ref<{ kind: 'info' | 'proven' | 'theory'; text: string }>({ kind: 'info', text: START_TEXT })
 
-const isPerson = (id: CardId): id is Character => (PEOPLE as CardId[]).includes(id)
+const isPerson = (id: CardId): id is Character => !isEvidenceId(id)
 
 function nameOf(id: CardId) {
-  return isEvidenceId(id) ? (id === 'victor' ? 'Victor Pam' : EVIDENCE[id].name) : id
+  if (!isEvidenceId(id)) return id
+  const item: Evidence = EVIDENCE[id]
+  return item.person ?? item.name
 }
 
 function about(id: CardId) {
   if (isEvidenceId(id)) return EVIDENCE[id].note
-  const { profile } = LEVELS.find((level) => level.interrogation?.suspect === id)!
-  return `${profile.name}. ${profile.role}.`
+  return caseStore.story.cast.find(({ who }) => who === id)!.about
 }
 
 // A small fixed tilt per card, so the board looks pinned by hand.
@@ -184,7 +185,7 @@ onBeforeUnmount(() => observer?.disconnect())
                 <SuspectPortrait v-if="isPerson(card.id)" :who="card.id" mood="calm" aria-hidden="true" class="h-36" />
                 <EvidenceArt v-else :id="card.id" class="h-full border-0! bg-none! object-contain" />
               </span>
-              <span class="pt-1 text-center font-title leading-tight font-bold" :class="isPerson(card.id) || card.id === 'victor' ? 'text-2xl' : 'text-[17px]'">{{ card.name }}</span>
+              <span class="pt-1 text-center font-title leading-tight font-bold" :class="isPerson(card.id) || isVictim(card.id) ? 'text-2xl' : 'text-[17px]'">{{ card.name }}</span>
             </span>
           </button>
 

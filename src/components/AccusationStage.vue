@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { hasFace } from '../art/painted'
 import { sfx } from '../audio/sound'
-import { PEOPLE } from '../data/board'
 import { type EvidenceId, isEvidenceId } from '../data/evidence'
 import type { Character, EndingId, Line, Mood } from '../levels/types'
 import { settings } from '../settings'
@@ -15,7 +15,7 @@ import { useTypewriter } from './useTypewriter'
 const caseStore = useCaseStore()
 const script = caseStore.level.accusation!
 const { finale } = script
-const choices = script.choices ?? PEOPLE
+const choices = script.choices ?? caseStore.people
 
 /** Pointing at someone, listening, or being asked to prove something. */
 const phase = ref<'who' | 'talk' | 'prove'>('who')
@@ -55,7 +55,7 @@ const shot = computed(() => (face.value.mood === 'shocked' || face.value.mood ==
 
 /** The portrait keeps its last expression while you are the one speaking. */
 function look() {
-  if (line.value && line.value.who !== 'You') face.value = { who: line.value.who, mood: line.value.mood ?? 'calm' }
+  if (line.value && hasFace(line.value.who)) face.value = { who: line.value.who, mood: line.value.mood ?? 'calm' }
   if (line.value?.mood === 'shocked') jolt.value++
 }
 
@@ -110,8 +110,9 @@ function present(id: EvidenceId) {
     if (finale && missed.value) {
       return say([question.value.miss, { who: 'You', text: 'You have nothing else to show. She has slipped past that one.' }], () => answer(false))
     }
+    const push = missed.value ? (question.value.plainer ?? question.value.hint) : question.value.hint
     missed.value = true
-    return say([question.value.miss, { who: 'You', text: question.value.hint }], demandProof)
+    return say([question.value.miss, { who: 'You', text: push }], demandProof)
   }
   sfx.slam()
   const { hit } = question.value
@@ -127,7 +128,7 @@ function answer(right: boolean) {
     return demandProof()
   }
   if (!finale) return say(script.confession!, closeCase)
-  // The last question is always the motive. Without it, nobody hears about the pit.
+  // The last question is always the motive. Without it, nobody hears the reason.
   const ending = proven.value < 3 ? 'free' : right && proven.value >= script.questions.length - 1 ? 'whole' : 'half'
   say(finale[ending].lines, () => end(ending))
 }
@@ -180,7 +181,7 @@ const groups = computed(() =>
               <SuspectPortrait :who="who" mood="nervous" aria-hidden="true" class="mx-auto h-[min(20rem,42dvh)] max-w-full group-disabled:brightness-25 max-sm:h-[24dvh]" />
             </span>
             <span class="block py-2 font-title text-2xl font-bold max-sm:text-xl short:py-1 short:text-lg">{{ who }}</span>
-            <span v-if="cleared.includes(who)" class="block pb-2 text-frost short:pb-1 short:text-sm">{{ who === 'Abigail' ? 'No proof' : 'Did not do it' }}</span>
+            <span v-if="cleared.includes(who)" class="block pb-2 text-frost short:pb-1 short:text-sm">{{ script.cleared?.[who] ?? 'Did not do it' }}</span>
           </button>
         </li>
       </ul>
@@ -228,7 +229,8 @@ const groups = computed(() =>
       </section>
     </GameDialog>
 
-    <div v-if="closed" class="absolute inset-0 grid place-items-center bg-night/70" role="alert">
+    <!-- Over the words, so it never covers a face. -->
+    <div v-if="closed" class="absolute inset-0 flex items-end justify-center bg-night/70 pb-[9dvh]" role="alert">
       <p class="animate-slam border-y-8 border-night bg-frost px-12 py-4 text-center font-title text-7xl font-bold text-night max-sm:px-6 max-sm:text-5xl">Case closed</p>
     </div>
   </main>

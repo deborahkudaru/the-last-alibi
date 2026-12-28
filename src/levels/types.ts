@@ -1,4 +1,5 @@
 import type { EvidenceId } from '../data/evidence'
+import type { Moment } from './replay'
 
 export interface Target {
   id: string
@@ -20,9 +21,12 @@ export interface Target {
  * A twist partway through a search. Most kinds limit what the player can see.
  * With 'tidy', the lamp goes out now and then, and some objects are elsewhere when it returns. With 'match', the light burns down and is struck again.
  * With 'footsteps', somebody walks past now and then, and the player must touch nothing.
+ * With 'dust' and 'smoke', the lamp is on, but the air is full.
+ * With 'balloons', they fall all over the room, and a tap pops the one in front.
+ * With 'party', the lamp is off and coloured party lights turn slowly through the room.
  */
 export interface Blackout {
-  kind: 'dark' | 'dust' | 'flicker' | 'tidy' | 'match' | 'footsteps'
+  kind: 'dark' | 'dust' | 'smoke' | 'flicker' | 'tidy' | 'match' | 'footsteps' | 'party' | 'balloons'
   /** Number of objects found when it starts and ends. */
   from: number
   until: number
@@ -48,8 +52,11 @@ export interface SearchScene {
 }
 
 export type Mood = 'calm' | 'nervous' | 'angry' | 'shocked' | 'broken'
-export type Character = 'Joshua' | 'Emmanuel' | 'Elizabeth' | 'Abigail'
-export type Speaker = Character | 'You'
+export type Character = 'Joshua' | 'Emmanuel' | 'Elizabeth' | 'Abigail' | 'Dapo' | 'Gbenga' | 'Yinka' | 'Risikat'
+/** Somebody who can stand in a picture. The victim is only seen in the replay. */
+export type Figure = Character | 'Mama Lace'
+/** Simi is only ever heard, so there is no picture of her. Until somebody finds her, she is a small voice. */
+export type Speaker = Character | 'You' | 'Simi' | 'A small voice'
 
 export interface Line {
   who: Speaker
@@ -116,6 +123,8 @@ export interface Question {
   miss: Line
   /** Shown after a wrong answer, so nobody gets stuck. */
   hint: string
+  /** Said instead from the second wrong answer on. */
+  plainer?: string
 }
 
 export type EndingId = 'whole' | 'half' | 'free'
@@ -134,6 +143,8 @@ export interface Accusation {
   prompt?: { title: string; text: string }
   /** Who can be accused. Everybody, unless this is set. */
   choices?: Character[]
+  /** What is written under somebody who has been ruled out, if it is not "Did not do it". */
+  cleared?: Partial<Record<Character, string>>
   /** Why it was not each of the others. */
   wrong: Partial<Record<Character, Line[]>>
   opening: Line[]
@@ -143,6 +154,15 @@ export interface Accusation {
   epilogue?: IntroLine[]
   /** Used instead in the last chapter, where a wrong choice is final and proof can be missed. */
   finale?: Record<EndingId, FinaleEnding>
+}
+
+/** A push for somebody who is stuck. It costs nothing. */
+export interface Help {
+  who: Speaker
+  /** What each thing on the search list looks like. */
+  search: Record<string, string>
+  /** For each round of questions: which statement to doubt, and then what to show. */
+  rounds?: [string, string][]
 }
 
 /** One chapter of a story. Players see each one as a suspect. */
@@ -156,7 +176,9 @@ export interface Level {
   profile: { name: string; role: string; teaser: string; tab?: string }
   intro: { backdrop: 'house' | 'room'; lines: IntroLine[] }
   search: SearchScene
-  closeUp: { kind: 'dust' | 'footprints' | 'torn' | 'compare' | 'rice' | 'letters'; evidence: EvidenceId }
+  /** Comes before the questioning, unless it is the last thing that happens. */
+  closeUp: { kind: 'dust' | 'footprints' | 'torn' | 'compare' | 'rice' | 'letters' | 'powder' | 'ice' | 'note' | 'receipts' | 'photo' | 'houses'; evidence: EvidenceId; last?: boolean }
+  help?: Help
   /** Every chapter ends in one of these two. */
   interrogation?: Interrogation
   accusation?: Accusation
@@ -167,6 +189,20 @@ export interface Story {
   id: string
   title: string
   tagline: string
+  /** The room, or the house, on the front page. */
+  cover: string
+  /** The building from outside, at night, without power and at sunrise. */
+  outside: { lit: string; dark?: string; dawn: string }
+  /** What is blowing or falling outside, all night. */
+  weather: 'wind' | 'rain'
+  /** Pinned to the board from the start. */
+  victim: EvidenceId
+  /** Everybody who could have done it, and what the board says about them. */
+  cast: { who: Character; about: string }[]
   /** Played in order. Finishing one unlocks the next. */
   levels: Level[]
+  /** What really happened, for players who reached the best ending. */
+  replay?: Moment[]
+  /** More chapters are still being made. */
+  unfinished?: boolean
 }

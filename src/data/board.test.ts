@@ -1,17 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { findLevel } from '../levels'
-import { BOARD, type CardId, cardSize, DEDUCTIONS, findDeduction, PEOPLE, START_AT } from './board'
+import { evidenceIn, findLevel, peopleIn, STORIES } from '../levels'
+import { BOARD, type CardId, cardSize, DEDUCTIONS, findDeduction, START_AT } from './board'
+import type { Story } from '../levels/types'
 import { EVIDENCE } from './evidence'
 
 const all = Object.keys(START_AT) as CardId[]
+const cardsOf = (story: Story): CardId[] => [...peopleIn(story), ...story.levels.flatMap(evidenceIn)]
 
 describe('the board', () => {
-  it('has a place for every person and every piece of evidence', () => {
-    expect([...all].sort()).toEqual([...PEOPLE, ...Object.keys(EVIDENCE)].sort())
+  it('only connects things from the same story', () => {
+    const boards = STORIES.map((story) => cardsOf(story))
+    for (const { between, note } of DEDUCTIONS) expect(boards.some((cards) => between.every((id) => cards.includes(id))), note).toBe(true)
   })
 
-  it('starts with every card on the board and none covering another', () => {
-    const boxes = all.map((id) => ({ id, x: START_AT[id][0], y: START_AT[id][1], ...cardSize(id) }))
+  it('has a place for every person and every piece of evidence', () => {
+    expect([...all].sort()).toEqual([...STORIES.flatMap(peopleIn), ...Object.keys(EVIDENCE)].sort())
+  })
+
+  it.each(STORIES)('starts with every card of $title on the board and none covering another', (story) => {
+    const boxes = cardsOf(story).map((id) => ({ id, x: START_AT[id][0], y: START_AT[id][1], ...cardSize(id) }))
     for (const a of boxes) {
       expect(a.x >= 0 && a.y >= 0 && a.x + a.w <= BOARD.width && a.y + a.h <= BOARD.height, a.id).toBe(true)
       for (const b of boxes) {

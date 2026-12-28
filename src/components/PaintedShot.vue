@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { faceAt, MOODS, paintedPerson } from '../art/painted'
-import type { Character, Mood } from '../levels/types'
+import type { Character, Figure, Mood } from '../levels/types'
 
 const props = defineProps<{
   /** The room behind them, already out of focus. */
@@ -10,10 +10,10 @@ const props = defineProps<{
   mood: Mood
   /** 'two' puts somebody else beside the suspect. */
   shot: 'wide' | 'medium' | 'close' | 'two'
-  other?: Character
+  other?: Figure
   otherMood?: Mood
   /** Who is in the light. Nobody, when the lamp is off. */
-  speaking?: Character
+  speaking?: Figure
   /** Their mood will not change, so the other poses are not fetched. */
   still?: boolean
 }>()

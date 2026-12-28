@@ -5,6 +5,7 @@ import { sfx } from '../audio/sound'
 import type { EvidenceId } from '../data/evidence'
 import type { SearchHandle } from '../game/createSearch'
 import { PAR_TIME, timeBonus } from '../game/searchRound'
+import { LOOK } from '../levels/simi'
 import type { Target } from '../levels/types'
 import { useCaseStore } from '../stores/case'
 import EvidenceCard from './EvidenceCard.vue'
@@ -13,12 +14,15 @@ import RoomDoor from './RoomDoor.vue'
 
 /** Long enough to see the door, even when the room loads at once. */
 const DOOR_TIME = 900
+/** Seconds without a find before somebody helps, and before they point, again and again. */
+const STUCK = { tell: 30, point: 20 }
+const SCENE_MIDDLE = 360
 /** The game engine is about as heavy as this many pictures. */
 const ENGINE = 8
 
 const props = defineProps<{ paused: boolean }>()
 const caseStore = useCaseStore()
-const { title, search } = caseStore.level
+const { title, search, help } = caseStore.level
 const holder = useTemplateRef('holder')
 
 const state = ref<'loading' | 'opening' | 'briefing' | 'playing' | 'failed'>('loading')
@@ -26,6 +30,10 @@ const listed = shallowRef<(Target | null)[]>([])
 const hud = ref({ score: 0, combo: 0, found: 0, total: 0, left: PAR_TIME, hintIn: 0 })
 const newEvidence = ref<EvidenceId | null>(null)
 const notice = ref('')
+/** What somebody says to a player who has found nothing for a while. */
+const push = ref('')
+/** The words move down when the thing is near the top, so they never cover it. */
+const pushLow = ref(false)
 /** The picture was lost, and then whether it is taking too long to come back. */
 const dark = ref(false)
 const stuck = ref(false)
@@ -37,6 +45,10 @@ let unmounted = false
 let noticeTimer: ReturnType<typeof setTimeout> | undefined
 let finishTimer: ReturnType<typeof setTimeout> | undefined
 let stuckTimer: ReturnType<typeof setTimeout> | undefined
+let pushTimer: ReturnType<typeof setTimeout> | undefined
+/** The thing they are talking about, and when they speak next. */
+let about: Target | undefined
+let helpAt = STUCK.tell
 
 function say(text: string) {
   notice.value = text
@@ -56,17 +68,44 @@ function sync() {
     left: Math.max(0, Math.ceil(PAR_TIME - seconds)),
     hintIn: Math.max(0, Math.ceil(hintReadyAt - seconds)),
   }
+  helpIfStuck()
+}
+
+function tell(text: string) {
+  push.value = text
+  clearTimeout(pushTimer)
+  pushTimer = setTimeout(() => (push.value = ''), 9000)
+  sfx.hint()
+}
+
+/** First what it looks like, and then where it is. Always the thing that has waited longest. */
+function helpIfStuck() {
+  if (!game || !help || game.scene.seconds < helpAt) return
+  if (about) {
+    if (!game.scene.pointAt(about.id)) return
+    tell(LOOK)
+  } else {
+    about = search.targets.find(({ id }) => game!.scene.round.listed.some((t) => t?.id === id))
+    if (!about) return
+    tell(help.search[about.id]!)
+  }
+  // Things can be moved, so ask the round where it is.
+  pushLow.value = (game.scene.round.listed.find((t) => t?.id === about!.id)?.y ?? SCENE_MIDDLE) < SCENE_MIDDLE
+  helpAt = game.scene.seconds + STUCK.point
 }
 
 function finishIfDone() {
   if (!game?.scene.round.done || newEvidence.value) return
   caseStore.scores.search = game.scene.round.score + timeBonus(game.scene.seconds)
   game.scene.freeze(true)
-  finishTimer = setTimeout(() => caseStore.go('closeUp'), 1100)
+  finishTimer = setTimeout(() => caseStore.go(caseStore.level.closeUp.last ? 'accusation' : 'closeUp'), 1100)
 }
 
 function onFound(target: Target, combo: number) {
   sfx.found(combo)
+  about = undefined
+  push.value = ''
+  helpAt = game!.scene.seconds + STUCK.tell
   if (target.evidence) {
     const id = target.evidence
     caseStore.addEvidence(id)
@@ -79,6 +118,8 @@ function onFound(target: Target, combo: number) {
 function onBlackout(started: boolean) {
   const { kind, startText, endText } = search.blackout
   if (kind === 'dust') sfx[started ? 'gust' : 'door']()
+  else if (kind === 'smoke') sfx[started ? 'sizzle' : 'door']()
+  else if (kind === 'balloons') sfx[started ? 'pop' : 'wipe']()
   else if (kind === 'tidy' || kind === 'footsteps') sfx.hint()
   else if (kind === 'match') sfx[started ? 'door' : 'lamp']()
   else sfx[started ? 'powerDown' : 'powerUp']()
@@ -88,7 +129,7 @@ function onBlackout(started: boolean) {
 function onTwist() {
   const { kind } = search.blackout
   if (kind === 'footsteps') say('Footsteps! Touch nothing.')
-  sfx[kind === 'footsteps' ? 'steps' : kind === 'match' ? 'match' : 'lamp']()
+  sfx[kind === 'footsteps' ? 'steps' : kind === 'balloons' ? 'pop' : kind === 'match' ? 'match' : 'lamp']()
 }
 
 function onPicture(lost: boolean) {
@@ -159,6 +200,7 @@ onBeforeUnmount(() => {
   clearTimeout(noticeTimer)
   clearTimeout(finishTimer)
   clearTimeout(stuckTimer)
+  clearTimeout(pushTimer)
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('keyup', onKey)
   game?.destroy()
@@ -181,8 +223,11 @@ onBeforeUnmount(() => {
         <p>The connection dropped before the room arrived.</p>
         <button type="button" class="btn btn-main" @click="reload">Try again</button>
       </div>
-      <p class="pointer-events-none absolute inset-x-0 top-1/4 text-center" aria-live="polite">
-        <span v-if="notice" :key="notice" class="inline-block animate-pop bg-night/90 px-6 py-3 font-title text-2xl text-frost">{{ notice }}</span>
+      <p class="pointer-events-none absolute inset-x-0 top-[7%] text-center max-sm:top-16 short:top-2" aria-live="polite">
+        <span v-if="notice" :key="notice" class="inline-block animate-pop bg-night/90 px-6 py-3 font-title text-2xl text-frost max-sm:text-xl short:px-4 short:py-1.5 short:text-lg">{{ notice }}</span>
+      </p>
+      <p class="pointer-events-none absolute inset-x-0 text-center" :class="pushLow ? 'bottom-4 short:bottom-2' : 'top-[7%] max-sm:top-16 short:top-2'" aria-live="polite">
+        <span v-if="push && !notice" :key="push" class="mx-3 inline-block max-w-xl animate-pop border-l-4 border-frost bg-night/90 px-5 py-2.5 text-left font-title text-xl leading-snug max-sm:text-lg short:px-4 short:py-1.5 short:text-base"><b class="block text-base text-frost short:text-sm">{{ help?.who }}</b>{{ push }}</span>
       </p>
       <p v-if="hud.combo > 1" :key="hud.score" class="pointer-events-none absolute bottom-3 left-4 animate-pop font-title text-4xl font-bold text-frost drop-shadow-[0_3px_0_#0d0906]">
         x{{ hud.combo }}

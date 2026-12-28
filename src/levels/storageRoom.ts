@@ -51,6 +51,7 @@ export const STORAGE_ROOM: Level = {
   closeUp: { kind: 'rice', evidence: 'buried-trophy' },
   accusation: {
     killer: 'Emmanuel',
+    cleared: { Abigail: 'No proof' },
     wrong: {
       Joshua: [
         { who: 'Joshua', text: 'I put the tablets in his drink. I did that. God forgive me.', mood: 'broken' },

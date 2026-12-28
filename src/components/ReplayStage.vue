@@ -4,7 +4,6 @@ import { paintedRoom } from '../art/painted'
 import { allHere, loadAll, momentPictures } from '../art/warmUp'
 import { sfx } from '../audio/sound'
 import { EVIDENCE } from '../data/evidence'
-import { REPLAY } from '../levels/replay'
 import { settings } from '../settings'
 import { useCaseStore } from '../stores/case'
 import EvidenceArt from './EvidenceArt.vue'
@@ -13,6 +12,7 @@ import { useTypewriter } from './useTypewriter'
 
 /** The whole night again, in order, with nobody lying. */
 const caseStore = useCaseStore()
+const REPLAY = caseStore.story.replay!
 const index = ref(0)
 const moment = computed(() => REPLAY[index.value]!)
 const { shown, done, finish } = useTypewriter(() => moment.value.text, () => sfx.letter('You'))

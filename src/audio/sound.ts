@@ -7,6 +7,8 @@ let context: AudioContext | undefined
 let ambience: GainNode
 let effects: GainNode
 let noiseBuffer: AudioBuffer
+let weather: 'wind' | 'rain' = 'wind'
+let outside: { wind: GainNode; rain: GainNode } | undefined
 
 function applyVolumes() {
   if (!context) return
@@ -37,18 +39,37 @@ export function startAudio() {
   startAmbience(context)
 }
 
+/** What is outside, for the whole of a story. */
+export function setWeather(now: 'wind' | 'rain') {
+  weather = now
+  if (!context || !outside) return
+  outside.wind.gain.setTargetAtTime(now === 'wind' ? 0.05 : 0, context.currentTime, 0.4)
+  outside.rain.gain.setTargetAtTime(now === 'rain' ? 0.045 : 0, context.currentTime, 0.4)
+}
+
 function startAmbience(ctx: AudioContext) {
   // Harmattan wind: filtered noise that slowly swells.
   const wind = ctx.createBufferSource()
   wind.buffer = noiseBuffer
   wind.loop = true
   const filter = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 420, Q: 1.4 })
-  const level = new GainNode(ctx, { gain: 0.05 })
+  const level = new GainNode(ctx, { gain: 0 })
   const swell = new OscillatorNode(ctx, { frequency: 0.09 })
   swell.connect(new GainNode(ctx, { gain: 220 })).connect(filter.frequency)
   wind.connect(filter).connect(level).connect(ambience)
   wind.start()
   swell.start()
+
+  // Rain on a roof: the same noise, higher and steady.
+  const drops = ctx.createBufferSource()
+  drops.buffer = noiseBuffer
+  drops.loop = true
+  drops.playbackRate.value = 0.8
+  const rain = new GainNode(ctx, { gain: 0 })
+  drops.connect(new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 2600, Q: 0.5 })).connect(rain).connect(ambience)
+  drops.start()
+  outside = { wind: level, rain }
+  setWeather(weather)
 
   // A low, slightly out-of-tune drone.
   for (const frequency of [55, 55.6, 82.2]) {
@@ -104,7 +125,7 @@ export const sfx = {
     tone(880, 0.5, { gain: 0.1, to: 1320 })
   },
   letter(who: string) {
-    tone({ Joshua: 190, Abigail: 330, Emmanuel: 110, Elizabeth: 270, You: 150 }[who] ?? 240, 0.035, { type: 'square', gain: 0.022 })
+    tone({ Joshua: 190, Abigail: 330, Emmanuel: 110, Elizabeth: 270, Dapo: 170, Gbenga: 105, Yinka: 295, Risikat: 255, Simi: 420, 'A small voice': 420, You: 150 }[who] ?? 240, 0.035, { type: 'square', gain: 0.022 })
   },
   sting() {
     for (const f of [98, 104, 147, 208]) tone(f, 1.8, { type: 'sawtooth', gain: 0.08 })
@@ -141,6 +162,19 @@ export const sfx = {
   },
   match() {
     noise(0.4, 6000, 0.16)
+  },
+  sizzle() {
+    noise(2.6, 7000, 0.2)
+    for (let i = 0; i < 9; i++) noise(0.05, 5200, 0.22, 0.12 + i * 0.21 + Math.random() * 0.12)
+  },
+  /** Ice cubes knocking together. */
+  clink() {
+    for (const delay of [0, 0.05]) tone(1900 + Math.random() * 1100, 0.09, { type: 'triangle', gain: 0.06, delay })
+    noise(0.07, 6500, 0.09)
+  },
+  pop() {
+    noise(0.07, 5200, 0.45)
+    tone(420, 0.09, { type: 'triangle', gain: 0.2, to: 120 })
   },
   dig() {
     noise(0.16, 4200, 0.14)

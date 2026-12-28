@@ -1,15 +1,16 @@
 import type { EvidenceId } from '../data/evidence'
-import type { Character, Mood } from './types'
+import type { Character, Figure, Mood } from './types'
 
 export interface Moment {
   time: string
   /** The picture of the room, and what to call it if it matters where this was. */
   room: 'study' | 'kitchen' | 'bedroom' | 'living-room' | 'storage-room' | 'abigails-room'
+    | 'dressing-room' | 'party-kitchen' | 'vip-lounge' | 'party-hall' | 'backstage'
   place?: string
   who: Character
   mood: Mood
   /** Stands beside them. */
-  other?: Character
+  other?: Figure
   text: string
   /** What the player found that proves it. */
   clue: EvidenceId

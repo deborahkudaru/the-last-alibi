@@ -1,16 +1,17 @@
 import type { Character } from '../levels/types'
-import type { EvidenceId } from './evidence'
+import { EVIDENCE, isEvidenceId, type EvidenceId } from './evidence'
 
 /** Things pinned to the player's board: people by name, evidence by id. */
 export type CardId = Character | EvidenceId
 
 export const BOARD = { width: 1600, height: 900 }
-export const PEOPLE: Character[] = ['Joshua', 'Emmanuel', 'Elizabeth', 'Abigail']
+
+export const isVictim = (id: CardId) => isEvidenceId(id) && 'person' in EVIDENCE[id]
 
 export const cardSize = (id: CardId) =>
-  (PEOPLE as CardId[]).includes(id) ? { w: 160, h: 196 } : id === 'victor' ? { w: 170, h: 196 } : { w: 124, h: 144 }
+  !isEvidenceId(id) ? { w: 160, h: 196 } : isVictim(id) ? { w: 170, h: 196 } : { w: 124, h: 144 }
 
-/** Where each card is pinned until the player moves it. */
+/** Where each card is pinned until the player moves it. Every story has the whole board to itself. */
 export const START_AT: Record<CardId, [number, number]> = {
   Joshua: [40, 40], Emmanuel: [1400, 40], Elizabeth: [40, 664], Abigail: [1400, 664],
   victor: [715, 340],
@@ -21,6 +22,15 @@ export const START_AT: Record<CardId, [number, number]> = {
   'spare-key': [1010, 570], 'tea-tray': [870, 550], 'family-photo': [700, 550], 'three-letters': [430, 330],
   'pit-warning': [1200, 420], 'buried-trophy': [1010, 420], 'crash-file': [560, 380], 'casualty-list': [1240, 580],
   'anonymous-letter': [230, 250], 'printer-match': [640, 716], 'old-photo': [830, 40], diary: [880, 716],
+
+  Dapo: [40, 40], Gbenga: [1400, 40], Yinka: [40, 664], Risikat: [1400, 664],
+  'mama-lace': [715, 340],
+  'betting-slips': [330, 90], 'spray-box': [250, 330], 'jollof-plate': [560, 610], bracelet: [860, 640], 'pen-case': [1060, 460],
+  'groundnut-notice': [1230, 60], suya: [1230, 260], 'pepper-spoon': [960, 200], 'plate-list': [400, 640],
+  'house-picture': [60, 480], transfers: [240, 490], 'bag-form': [230, 700], 'torn-note': [470, 420],
+  'aso-ebi-book': [1240, 440], 'red-book': [1240, 640], 'shop-papers': [1070, 640], 'lonely-gele': [500, 200],
+  'gate-photo': [60, 280], 'souvenir-carton': [480, 30], 'band-video': [700, 30], 'medicine-pen': [900, 30], 'simi-drawing': [700, 184], 'big-photo': [1096, 250],
+  'peckham-lace': [910, 440], trainers: [730, 600], 'delivery-slip': [1420, 270], 'house-advert': [1420, 460],
 }
 
 export interface Deduction {
@@ -64,6 +74,44 @@ export const DEDUCTIONS: Deduction[] = [
   { between: ['Abigail', 'trophy-mark'], note: '"Whoever hit Oga." Nobody had said he was hit.', after: 'finale' },
   { between: ['Abigail', 'family-photo'], note: 'She came here for him.', after: 'finale' },
   { between: ['Abigail', 'casualty-list'], note: 'Danjuma Gyang had a daughter. She never really hid her name.', after: 'finale' },
+
+  // The Last Owambe
+  { between: ['Dapo', 'betting-slips'], note: 'His name, and tonight\'s time. He was in her room after all.' },
+  { between: ['mama-lace', 'jollof-plate'], note: 'The last thing she ate. The pink ribbon told her that it was safe.' },
+  { between: ['bracelet', 'pen-case'], note: 'The pen was the one thing that could have saved her. Somebody took it.' },
+  { between: ['bracelet', 'jollof-plate'], note: 'She could not eat groundnut, and there is something under that rice.' },
+  { between: ['Gbenga', 'suya'], note: 'He searched every bag at the gate, and the groundnut came in with him.' },
+  { between: ['groundnut-notice', 'suya'], note: 'One rule in the whole kitchen, and it was broken in the ice chest.' },
+  { between: ['pepper-spoon', 'jollof-plate'], note: 'The same red-brown dust. It was mixed under her rice, on purpose.' },
+  { between: ['suya', 'pepper-spoon'], note: 'All the meat is still there. Only the little paper of pepper is gone.' },
+  { between: ['plate-list', 'jollof-plate'], note: 'No waiter carried it. One of the family did.' },
+  { between: ['transfers', 'house-picture'], note: 'Ten years of money, all of it for this one house.' },
+  { between: ['Yinka', 'house-picture'], note: 'Mama Lace trusted her to buy it.' },
+  { between: ['Yinka', 'bag-form'], note: 'Her lace was in that suitcase. That is why she is in orange.' },
+  { between: ['mama-lace', 'torn-note'], note: 'M is for Morenike. She wanted something said before the cake.' },
+  { between: ['Yinka', 'torn-note'], note: 'It was for her. Some of the money for the house is gone.', after: 'vip-lounge' },
+  { between: ['aso-ebi-book', 'red-book'], note: 'Sixty sets in one, seventy-five in the other. Fifteen strangers were here in green.' },
+  { between: ['Risikat', 'red-book'], note: 'She sold fifteen extra sets, and she kept the money.' },
+  { between: ['mama-lace', 'shop-papers'], note: 'It is her own birthday, and she had a present ready for somebody else.' },
+  { between: ['Risikat', 'shop-papers'], note: 'The shop was going to be hers tonight. Nobody told her.', after: 'cloth-store' },
+  { between: ['Yinka', 'lonely-gele'], note: 'She had no lace to wear with it, so she never came for it.' },
+  { between: ['Dapo', 'gate-photo'], note: 'Out into the rain at 9:33, with a bag. Back at 9:41.' },
+  { between: ['gate-photo', 'souvenir-carton'], note: 'The road was under water, so the money came back inside.' },
+  { between: ['spray-box', 'souvenir-carton'], note: 'So this is where all the spray money went.' },
+  { between: ['pen-case', 'medicine-pen'], note: 'Long and narrow, like a fat pen. It fits exactly.' },
+  { between: ['Risikat', 'band-video'], note: 'She was singing the whole time. She could not have carried a plate.' },
+  { between: ['souvenir-carton', 'medicine-pen'], note: 'The money is wet and the pen is dry. Somebody put it there afterwards, for you to find.', after: 'party-hall' },
+  { between: ['Gbenga', 'big-photo'], note: 'In the middle of the dance floor at 9:36, just as he said.' },
+  { between: ['simi-drawing', 'big-photo'], note: 'Green lace and enormous white shoes. Simi drew exactly what she saw.' },
+  { between: ['bag-form', 'delivery-slip'], note: 'Lost on Wednesday, delivered on Thursday. Everybody only heard the first part.' },
+  { between: ['bag-form', 'peckham-lace'], note: 'One set of green lace, sewn in Peckham. It was never lost at all.' },
+  { between: ['simi-drawing', 'trainers'], note: 'Ugly shoes. She said it from the beginning.' },
+  { between: ['house-picture', 'house-advert'], note: 'Not only the same house. The same photograph.' },
+  { between: ['lonely-gele', 'big-photo'], note: 'Somebody had the lace but no pink gele. So they tied on a white scarf.', after: 'party-hall' },
+  { between: ['Yinka', 'peckham-lace'], note: '"It scratches you under the arms like a cat." But she said that she had never worn it.', after: 'backstage' },
+  { between: ['Yinka', 'suya'], note: '"Looking left and right." She knew how he hid it, because she was watching.', after: 'backstage' },
+  { between: ['Yinka', 'medicine-pen'], note: 'She put it with the money, and gave you Dapo to blame.', after: 'backstage' },
+  { between: ['mama-lace', 'house-advert'], note: 'She found out, and she only asked for the truth.', after: 'backstage' },
 ]
 
 export function findDeduction(a: CardId, b: CardId): Deduction | undefined {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { hasFace } from '../art/painted'
 import { sfx } from '../audio/sound'
 import type { EvidenceId } from '../data/evidence'
 import type { Bluff, Character, Line, Mood } from '../levels/types'
@@ -30,6 +31,11 @@ const said = ref(new Set<string>())
 /** What the last thing you said did to them. */
 const effect = ref('')
 const choosing = ref(false)
+/** Wrong evidence, and every time through the statements after the first. */
+let strikes = 0
+let laps = 0
+/** Waits until the suspect has finished. */
+let push: Line | null = null
 const slam = ref(false)
 const jolt = ref(0)
 let slamTimer: ReturnType<typeof setTimeout> | undefined
@@ -48,11 +54,11 @@ const line = computed<Line>(() => {
 })
 const inTestimony = computed(() => phase.value === 'testimony' && !reply.value && !shutDown.value)
 
-// The portrait keeps its last expression while you are the one speaking.
+// The portrait keeps its last expression while somebody without a picture is speaking.
 const face = computed<{ who: Character; mood: Mood }>(() => {
-  const spoken = [...lines.value.slice(0, position.value + 1)].reverse().find((l) => l.who !== 'You')
-  const current = line.value.who === 'You' ? spoken : line.value
-  const who = current && current.who !== 'You' ? current.who : script.suspect
+  const spoken = [...lines.value.slice(0, position.value + 1)].reverse().find((l) => hasFace(l.who))
+  const current = hasFace(line.value.who) ? line.value : spoken
+  const who = current && hasFace(current.who) ? current.who : script.suspect
   return { who, mood: current?.mood ?? (phase.value === 'breakdown' ? 'nervous' : 'calm') }
 })
 
@@ -63,7 +69,7 @@ const shot = computed(() => {
   if (face.value.who !== script.suspect) return 'two'
   if (phase.value === 'opening' && line.value.who !== 'You') return 'wide'
   if (slam.value) return 'close'
-  if (reply.value && reply.value.who !== 'You' && line.value.mood !== 'angry') return 'close'
+  if (reply.value && hasFace(reply.value.who) && line.value.mood !== 'angry') return 'close'
   return phase.value === 'breakdown' && (face.value.mood === 'shocked' || face.value.mood === 'broken') ? 'close' : 'medium'
 })
 /** Everybody but the person who interrupts is still in the room, in the mood they were left in. */
@@ -79,12 +85,18 @@ watch(jolt, () => {
 function next() {
   if (!done.value) return finish()
   if (reply.value) {
-    reply.value = null
+    reply.value = push
+    push = null
     effect.value = ''
     return
   }
   if (phase.value === 'testimony') {
     position.value = (position.value + 1) % round.value.testimony.length
+    if (position.value === 0 && ++laps > 1) {
+      strike()
+      reply.value = push
+      push = null
+    }
   } else if (position.value < lines.value.length - 1) {
     position.value++
     if (line.value.mood === 'shocked') jolt.value++
@@ -92,10 +104,18 @@ function next() {
     if (phase.value === 'breakdown') roundIndex.value++
     phase.value = 'testimony'
     position.value = 0
+    strikes = laps = 0
   } else {
     caseStore.scores.interrogation = Math.max(300, 1000 + trust.value * 250 + bluffs.value * 250 - penalties.value * 300)
     caseStore.go('results')
   }
+}
+
+/** From the second time, somebody helps. After that they say it plainly. */
+function strike() {
+  const { help } = caseStore.level
+  const text = help?.rounds?.[roundIndex.value]?.[Math.min(++strikes, 3) - 2]
+  if (help && text) push = { who: help.who, text }
 }
 
 function press() {
@@ -133,6 +153,9 @@ const options = computed(() => {
   ]
 })
 
+/** What was just found is usually what is needed, so nobody has to scroll for it. */
+const newestFirst = computed(() => [...caseStore.notebook].reverse())
+
 function present(id: EvidenceId) {
   choosing.value = false
   if (statement.value?.brokenBy?.includes(id)) {
@@ -155,6 +178,7 @@ function present(id: EvidenceId) {
   reply.value = early
     ? { who: 'You', text: 'This matters. But it does not contradict what they just said.' }
     : (script.wrong[id] ?? script.wrongDefault)
+  strike()
 }
 
 function calmDown() {
@@ -170,7 +194,7 @@ onBeforeUnmount(() => clearTimeout(slamTimer))
   <main class="relative h-dvh overflow-hidden">
     <h1 class="sr-only">Question {{ caseStore.level.profile.name }}</h1>
     <div ref="camera" class="absolute -inset-3">
-      <PaintedShot :room="backdrop" :suspect="script.suspect" :mood="suspectMood" :shot="shot" :other="face.who" :other-mood="face.mood" :speaking="face.who" />
+      <PaintedShot :room="backdrop" :suspect="script.suspect" :mood="suspectMood" :shot="shot" :other="face.who" :other-mood="face.mood" :speaking="line.who === 'You' || hasFace(line.who) ? face.who : undefined" />
     </div>
 
     <div class="absolute top-3 left-3 bg-night/75 px-2.5 pt-0.5 pb-2 short:top-1.5" role="img" :aria-label="`Trust: ${trust} of ${TRUST}`">
@@ -221,7 +245,7 @@ onBeforeUnmount(() => clearTimeout(slamTimer))
     <GameDialog v-if="choosing" title="What proves this is a lie?" close-label="Go back" @close="choosing = false">
       <p class="border-l-4 border-frost pl-3 font-title text-lg italic">{{ statement?.text }}</p>
       <ul class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <li v-for="item in caseStore.notebook" :key="item.id">
+        <li v-for="item in newestFirst" :key="item.id">
           <button type="button" class="flex size-full cursor-pointer flex-col items-center gap-2 rounded-[3px] border border-edge bg-night p-2 text-center transition-colors hover:border-frost" @click="present(item.id)">
             <EvidenceArt :id="item.id" class="size-20 short:size-14" />
             <b class="font-title leading-tight">{{ item.name }}</b>
@@ -230,7 +254,8 @@ onBeforeUnmount(() => clearTimeout(slamTimer))
       </ul>
     </GameDialog>
 
-    <div v-if="slam" class="absolute inset-0 grid place-items-center bg-blood/35" role="alert">
+    <!-- Over the words, so it never covers a face. -->
+    <div v-if="slam" class="absolute inset-0 flex items-end justify-center bg-blood/35 pb-[9dvh]" role="alert">
       <div class="absolute inset-0 animate-flash bg-paper opacity-0" />
       <p class="animate-slam border-y-8 border-paper bg-blood px-12 py-4 text-center font-title text-7xl font-bold text-white max-sm:px-6 max-sm:text-5xl">Lie exposed</p>
     </div>

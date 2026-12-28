@@ -1,22 +1,29 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { paintedRoom } from '../art/painted'
+import type { Story } from '../levels/types'
 
 const props = defineProps<{
+  outside: Story['outside']
   lights: boolean
   dawn?: boolean
-  /** The light is about to change, so these pictures wait on the page and the change is instant. */
-  waiting?: string[]
+  /** The light may change, so the other pictures wait on the page and the change is instant. */
+  ready?: boolean
+  readyDawn?: boolean
 }>()
-const now = computed(() => (props.dawn ? 'house-dawn' : props.lights ? 'house' : 'house-dark'))
-const pictures = computed(() => [...new Set([now.value, ...(props.waiting ?? [])])])
+const night = computed(() => props.outside.dark ?? props.outside.lit)
+const now = computed(() => (props.dawn ? props.outside.dawn : props.lights ? props.outside.lit : night.value))
+const pictures = computed(() => [...new Set([now.value, ...(props.ready ? [props.outside.lit, night.value] : []), ...(props.readyDawn ? [props.outside.dawn] : [])])])
 </script>
 
 <template>
   <div class="absolute inset-0 overflow-hidden bg-night" aria-hidden="true">
     <img v-for="id in pictures" :key="id" fetchpriority="high" :src="paintedRoom(id)" alt="" class="house absolute inset-0 size-full object-cover max-sm:object-[40%_50%]" :class="{ invisible: id !== now }" />
-    <div class="haze animate-drift" />
-    <div class="haze animate-drift [animation-direction:alternate-reverse] [animation-duration:26s]" />
+    <!-- Harmattan dust. Only the first story has any. -->
+    <template v-if="outside.lit === 'house'">
+      <div class="haze animate-drift" />
+      <div class="haze animate-drift [animation-direction:alternate-reverse] [animation-duration:26s]" />
+    </template>
   </div>
 </template>
 

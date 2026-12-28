@@ -61,7 +61,7 @@ onBeforeUnmount(() => {
 <template>
   <main class="relative h-dvh overflow-hidden">
     <PaintedShot v-if="suspect" :room="level.search.painting.talk" :suspect="suspect" :mood="mood" shot="medium" :speaking="lampOff ? undefined : suspect" />
-    <HouseScene v-else :lights="lights && !dawn" :dawn="dawn" />
+    <HouseScene v-else :outside="caseStore.story.outside" :lights="lights && !dawn" :dawn="dawn" />
     <div v-if="lampOff" class="absolute inset-0" :class="dawn ? 'bg-night/15' : 'bg-night/20'" />
     <div v-if="!suspect" class="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-night via-night/60 to-transparent" />
 
@@ -89,6 +89,10 @@ onBeforeUnmount(() => {
           <button type="button" class="link" @click="caseStore.go('board')">Your board<template v-if="waiting"> ({{ waiting }} to connect)</template></button>
           <button v-if="finale" type="button" :class="caseStore.canReplay ? 'link' : 'btn btn-main max-sm:order-first max-sm:w-full'" @click="caseStore.go('accusation')">Change your accusation</button>
           <button v-if="finale && caseStore.canReplay" type="button" class="btn btn-main max-sm:order-first max-sm:w-full" @click="caseStore.startReplay()">What really happened</button>
+          <template v-if="!caseStore.nextLevel && caseStore.story.unfinished">
+            <p class="text-frost short:hidden">The next suspect is coming soon.</p>
+            <button type="button" class="btn btn-main max-sm:order-first max-sm:w-full" @click="caseStore.leave()">Choose a story</button>
+          </template>
           <button v-if="!finale && caseStore.nextLevel" type="button" class="btn btn-main max-sm:order-first max-sm:w-full" @click="caseStore.play(caseStore.nextLevel)">{{ nextLabel(caseStore.nextLevel) }}</button>
         </div>
       </div>

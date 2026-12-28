@@ -2,15 +2,13 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { faceAt, paintedPerson } from '../art/painted'
 import { sfx } from '../audio/sound'
-import { PEOPLE } from '../data/board'
 import { ENDING_STARS, stars } from '../game/searchRound'
-import { STORIES } from '../levels'
 import type { Character, Level } from '../levels/types'
 import { useCaseStore } from '../stores/case'
 import StarRow from './StarRow.vue'
 
 const caseStore = useCaseStore()
-const story = STORIES[0]!
+const { story, people: PEOPLE } = caseStore
 const { levels } = story
 
 interface Shot { tab: string; teaser: string; who?: Character; level: Level }
@@ -48,7 +46,7 @@ const scenes = computed(() =>
   shots.value.map(({ who, level, tab }) => ({
     tab,
     room: level.search.painting.talk,
-    alone: who !== undefined,
+    who,
     thumb: who ? paintedPerson(who, 'calm') : level.search.painting.url,
     hidden: who ? !known(who, level) : !caseStore.isUnlocked(level),
   })),
@@ -58,9 +56,9 @@ const scenes = computed(() =>
 const people = computed(() => {
   const { who, level } = shot.value
   return PEOPLE.map((person, i) => {
-    const steps = i - (who ? PEOPLE.indexOf(who) : 1.5)
+    const steps = i - (who ? PEOPLE.indexOf(who) : (PEOPLE.length - 1) / 2)
     const index = shots.value.findIndex((s) => s.who === person)
-    const questioned = who && caseStore.best[shots.value[index]!.level.id]
+    const questioned = who && index >= 0 && caseStore.best[shots.value[index]!.level.id]
     return {
       who: person,
       index,
@@ -171,11 +169,12 @@ onBeforeUnmount(() => {
         <ol class="flex justify-center gap-3 max-sm:gap-1.5 short:gap-1">
           <li v-for="(scene, i) in scenes" :key="scene.tab">
             <button type="button" class="photo group" :aria-current="shown === i" @click="show(i)">
-              <span class="frame"><img :src="scene.thumb" alt="" :class="[scene.alone ? 'face' : 'size-full object-cover', { 'brightness-0': scene.hidden && scene.alone, 'brightness-30': scene.hidden && !scene.alone }]" /></span>
+              <span class="frame"><img :src="scene.thumb" alt="" :style="scene.who && faceAt(scene.who)" :class="[scene.who ? 'face' : 'size-full object-cover', { 'brightness-0': scene.hidden && scene.who, 'brightness-30': scene.hidden && !scene.who }]" /></span>
               {{ scene.tab }}
             </button>
           </li>
         </ol>
+        <p v-if="story.unfinished" class="mt-1 text-frost [text-shadow:0_1px_8px_#000] short:mt-0 short:text-sm">More suspects are coming soon.</p>
       </nav>
     </div>
 
@@ -249,7 +248,7 @@ onBeforeUnmount(() => {
 .photo {
   @apply flex min-h-11 cursor-pointer whitespace-nowrap flex-col items-center gap-1 font-title text-base leading-none font-bold text-paper/80 max-sm:text-[13px] short:justify-center short:px-1;
   .frame { @apply block size-16 overflow-hidden rounded-[3px] border border-edge bg-[radial-gradient(#4e6070,#1b242c)] max-sm:size-13 short:hidden; transition: border-color 0.15s, box-shadow 0.15s; }
-  .face { width: 250%; max-width: none; transform: translate(-29%, -2%); }
+  .face { width: 250%; max-width: none; transform: translate(calc((0.18 - var(--across)) * 100%), calc((0.135 - var(--down)) * 70%)); }
   &:hover { @apply text-paper; .frame { @apply border-frost; } }
   &[aria-current='true'] { @apply text-frost underline decoration-1 underline-offset-4; .frame { @apply border-frost; box-shadow: 0 0 18px #b5cfe266; } }
 }

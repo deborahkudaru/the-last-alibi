@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { allHere, pagePictures, stopWarming, warmReplay, warmRoom, warmTalk } from './art/warmUp'
+import { allHere, pagePictures, stopWarming, warmCovers, warmReplay, warmRoom, warmTalk } from './art/warmUp'
 import AccusationStage from './components/AccusationStage.vue'
 import BoardStage from './components/BoardStage.vue'
 import CloseUpStage from './components/CloseUpStage.vue'
@@ -17,8 +17,8 @@ import SearchStage from './components/SearchStage.vue'
 import SettingsDialog from './components/SettingsDialog.vue'
 import TitleStage from './components/TitleStage.vue'
 import TurnPhone from './components/TurnPhone.vue'
-import { PEOPLE } from './data/board'
-import { LEVELS } from './levels'
+import { setWeather } from './audio/sound'
+import { isEvidenceId } from './data/evidence'
 import { useCaseStore } from './stores/case'
 import { mustTurn } from './turn'
 
@@ -29,12 +29,14 @@ const askToTurn = computed(() => mustTurn.value && caseStore.stage !== 'title')
 // A page opens when its pictures are here. If they already are, there is no loading screen at all.
 const waitingFor = ref<string[]>([])
 watch(() => [caseStore.stage, caseStore.level.id], () => {
-  const pinned = caseStore.boardCards.filter((id) => !(PEOPLE as string[]).includes(id))
-  const level = caseStore.stage === 'levels' ? (caseStore.nextUp ?? LEVELS.at(-1)!) : caseStore.level
+  const pinned = caseStore.boardCards.filter(isEvidenceId)
+  const level = caseStore.stage === 'levels' ? (caseStore.nextUp ?? caseStore.story.levels.at(-1)!) : caseStore.level
   const needed = pagePictures(caseStore.stage, level, pinned)
   waitingFor.value = allHere(needed) ? [] : needed
   stopWarming()
 }, { immediate: true })
+
+watch(() => caseStore.story.weather, setWeather, { immediate: true })
 
 // Slow connections need a head start, so the next pictures come down while the player reads or searches.
 watch([() => caseStore.stage, () => waitingFor.value.length], async ([stage, waiting]) => {
@@ -42,8 +44,12 @@ watch([() => caseStore.stage, () => waitingFor.value.length], async ([stage, wai
   await nextTick()
   // The page being looked at goes first.
   await Promise.allSettled([...document.images].map((image) => image.decode()))
-  if (caseStore.canReplay && ['levels', 'results', 'replay'].includes(stage)) await warmReplay()
+  // Somebody who has played before is the most likely to look at another story.
+  if (stage === 'title' && caseStore.canContinue) await warmCovers()
+  if (caseStore.stage !== stage || waitingFor.value.length) return
+  if (caseStore.canReplay && ['levels', 'results', 'replay'].includes(stage)) await warmReplay(caseStore.story)
   else if (['title', 'levels', 'board', 'results'].includes(stage)) await warmRoom(caseStore.nextUp ?? caseStore.level, stage === 'title' && !caseStore.canContinue)
+    .then(() => (stage === 'title' && caseStore.stage === 'title' ? warmCovers() : undefined))
   else if (stage === 'intro') await warmRoom(caseStore.level, true)
   else if (stage === 'search' || stage === 'closeUp') await warmTalk(caseStore.level)
 }, { immediate: true })

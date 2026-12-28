@@ -2,8 +2,11 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { paintedRoom } from '../art/painted'
 import { sfx } from '../audio/sound'
+import { useCaseStore } from '../stores/case'
 
 const emit = defineEmits<{ done: [] }>()
+/** A page of signatures, or a note with its words already on it. */
+const isNote = useCaseStore().level.closeUp.kind === 'note'
 
 const PAGE = { x: 230, y: 90, w: 500, h: 360 }
 const COLUMNS = 3
@@ -106,7 +109,7 @@ onBeforeUnmount(() => clearTimeout(timer))
       viewBox="0 0 960 540"
       class="w-[min(60rem,100%,calc((100dvh-13rem)*16/9))] touch-none rounded-[3px] border border-edge select-none short:w-[calc((100dvh-6.5rem)*16/9)]"
       role="img"
-      :aria-label="`A torn page. ${placed} of ${pieces.length} pieces in place.`"
+      :aria-label="`A torn ${isNote ? 'note' : 'page'}. ${placed} of ${pieces.length} pieces in place.`"
       @pointermove="drag"
       @pointerup="drop"
       @pointerleave="drop"
@@ -117,7 +120,8 @@ onBeforeUnmount(() => clearTimeout(timer))
         <g id="signature" fill="none" stroke="#1d3c78" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
           <path d="M2 6q8 20 14 34Q30 14 40 2M54 34q3 3 0 3M72 42q4-20 10-38 24-6 22 8-4 14-28 12M112 34q-14-6-14 5t16-1l3-8q-3 10 6 10M126 40l4-12-1 6q8-10 11-4l-1 8q8-14 13-7l-1 9q6 0 12-6M0 52q80-12 170-4" />
         </g>
-        <g id="page">
+        <g v-if="isNote" id="page"><image :href="paintedRoom('closeup-note')" width="500" height="360" preserveAspectRatio="none" /></g>
+        <g v-else id="page">
           <image :href="paintedRoom('paper')" width="500" height="360" preserveAspectRatio="none" />
           <path d="M0 62h500M0 120h500M0 178h500M0 236h500M0 294h500M0 352h500" stroke="#a9c0d8" stroke-width="2" /><path d="M46 0v360" stroke="#d08a9a" stroke-width="2" />
           <g v-for="(row, r) in [8, 66, 124, 182, 240, 298]" :key="r"><use href="#signature" :x="62 + (r % 2) * 10" :y="row" /><use href="#signature" :x="282 - (r % 3) * 8" :y="row + 2" :opacity="r < 2 ? 0.75 : 1" /></g>

@@ -1,6 +1,6 @@
-import { PEOPLE } from '../data/board'
-import { type Moment, REPLAY } from '../levels/replay'
-import type { Character, Level, Mood, SearchScene } from '../levels/types'
+import { peopleIn, STORIES, storyOf } from '../levels'
+import type { Moment } from '../levels/replay'
+import type { Character, Level, Mood, SearchScene, Story } from '../levels/types'
 import type { Stage } from '../stores/case'
 import { MOODS, objectUrl, paintedPerson, paintedRoom } from './painted'
 
@@ -35,8 +35,8 @@ export const allHere = (urls: string[]) => urls.every((url) => arrived.has(url))
 export const loadAll = (urls: string[], onEach?: () => void) => Promise.allSettled(urls.map((url) => loadImage(url).then(onEach)))
 export const roomPictures = (search: SearchScene) => [search.painting.url, ...looseObjects(search).map((t) => objectUrl(t.id))]
 const talkPictures = (search: SearchScene, who: Character[]) => [search.painting.talk, ...who.flatMap((name) => MOODS.map((mood) => paintedPerson(name, mood)!))]
-const CLOSE_UPS = { dust: ['shelf'], footprints: ['floor'], torn: ['table'], compare: ['table'], rice: ['rice', 'rice-found'], letters: ['table'] }
-const houses = (...more: string[]) => ['house', 'house-dark', ...more].map((id) => paintedRoom(id)!)
+const CLOSE_UPS = { dust: ['shelf'], footprints: ['floor'], torn: ['table'], compare: ['table'], rice: ['rice', 'rice-found'], letters: ['table'], powder: ['powder', 'table'], ice: ['ice', 'ice-found'], note: ['table', 'note'], receipts: ['table'], photo: ['photo'], houses: ['table'] }
+const houses = ({ outside: { lit, dark, dawn } }: Story, sunrise = false) => [lit, dark, sunrise ? dawn : undefined].flatMap((id) => (id ? paintedRoom(id)! : []))
 
 export const momentPictures = ({ room, who, mood, other, clue }: Moment) =>
   [paintedRoom(`${room}-talk`)!, paintedPerson(who, mood)!, ...(other ? [paintedPerson(other, 'calm')!] : []), objectUrl(clue)]
@@ -44,18 +44,19 @@ export const momentPictures = ({ room, who, mood, other, clue }: Moment) =>
 /** What a page cannot open without. A search has its own door to wait behind. */
 export function pagePictures(stage: Stage, level: Level, pinned: string[]): string[] {
   const { search, intro, closeUp, interrogation } = level
-  const people = (mood: Mood) => PEOPLE.map((who) => paintedPerson(who, mood)!)
+  const story = storyOf(level)
+  const people = (mood: Mood) => peopleIn(story).map((who) => paintedPerson(who, mood)!)
   switch (stage) {
-    case 'title': return [paintedRoom('house')!]
+    case 'title': return [paintedRoom(story.cover)!]
     // The one who comes up first. The others stand out of focus and may follow.
     case 'levels': return [search.painting.talk, ...(interrogation ? [paintedPerson(interrogation.suspect, 'calm')!] : people('calm'))]
-    case 'intro': return intro.backdrop === 'room' ? [search.painting.url] : houses()
-    case 'closeUp': return ['paper', ...CLOSE_UPS[closeUp.kind].map((id) => `closeup-${id}`)].map((id) => paintedRoom(id)!)
+    case 'intro': return intro.backdrop === 'room' ? [search.painting.url] : houses(story)
+    case 'closeUp': return ['paper', ...CLOSE_UPS[closeUp.kind].map((id) => `closeup-${id}`), ...(closeUp.kind === 'houses' ? ['london-house'] : [])].map((id) => paintedRoom(id)!)
     case 'interrogation': return interrogation ? talkPictures(search, [interrogation.suspect]) : []
     case 'accusation': return [search.painting.talk, ...people('nervous')]
-    case 'epilogue': return houses('house-dawn')
-    case 'results': return interrogation ? talkPictures(search, [interrogation.suspect]) : houses('house-dawn')
-    case 'replay': return momentPictures(REPLAY[0]!)
+    case 'epilogue': return houses(story, true)
+    case 'results': return interrogation ? talkPictures(search, [interrogation.suspect]) : houses(story, true)
+    case 'replay': return story.replay ? momentPictures(story.replay[0]!) : []
     case 'board': return [...people('calm'), ...pinned.map(objectUrl)]
     default: return []
   }
@@ -73,20 +74,24 @@ async function warm(urls: string[], mine: number) {
 }
 
 /** Fetches the room for a chapter while the player is still reading. The engine is one big file, so it only goes first when a room is sure to be next. */
-export async function warmRoom({ intro, search }: Level, next: boolean) {
+export async function warmRoom(level: Level, next: boolean) {
+  const { intro, search } = level
   const mine = stopWarming()
   if (next) void import('../game/createSearch').catch(() => {})
-  await warm([...(intro.backdrop === 'room' ? [] : houses()), ...roomPictures(search)], mine)
+  await warm([...(intro.backdrop === 'room' ? [] : houses(storyOf(level))), ...roomPictures(search)], mine)
   if (mine === trip) await import('../game/createSearch').catch(() => {})
 }
 
 /** The rest of the night, in order, while the player reads. */
-export const warmReplay = () => warm(REPLAY.flatMap(momentPictures), stopWarming())
+export const warmReplay = ({ replay = [] }: Story) => warm(replay.flatMap(momentPictures), stopWarming())
+
+/** The front pages of the other stories, so that sliding to one never waits. */
+export const warmCovers = () => warm(STORIES.map(({ cover }) => paintedRoom(cover)!), stopWarming())
 
 /** Fetches the hands-on puzzle and then the questioning while the player is still searching. */
 export async function warmTalk(level: Level) {
   const mine = stopWarming()
   const { interrogation, accusation, search } = level
   await loadAll(roomPictures(search))
-  await warm([...pagePictures('closeUp', level, []), ...talkPictures(search, interrogation ? [interrogation.suspect] : (accusation?.choices ?? PEOPLE))], mine)
+  await warm([...pagePictures('closeUp', level, []), ...talkPictures(search, interrogation ? [interrogation.suspect] : (accusation?.choices ?? peopleIn(storyOf(level))))], mine)
 }

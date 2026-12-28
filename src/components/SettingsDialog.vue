@@ -26,6 +26,11 @@ function leave() {
   emit('close')
 }
 
+function stories() {
+  caseStore.leave()
+  emit('close')
+}
+
 function restart() {
   caseStore.reset()
   emit('close')
@@ -39,7 +44,7 @@ function restart() {
         Sound <input type="checkbox" :checked="!settings.muted" class="size-6 accent-frost" @change="settings.muted = !settings.muted" />
       </label>
       <label class="grid grid-cols-[1fr_1.4fr] items-center gap-4" :class="{ 'opacity-50': settings.muted }">
-        Wind and music <input v-model.number="settings.ambience" type="range" min="0" max="100" step="5" :disabled="settings.muted" class="h-9 accent-frost" @change="startAudio()" />
+        Weather and music <input v-model.number="settings.ambience" type="range" min="0" max="100" step="5" :disabled="settings.muted" class="h-9 accent-frost" @change="startAudio()" />
       </label>
       <label class="grid grid-cols-[1fr_1.4fr] items-center gap-4" :class="{ 'opacity-50': settings.muted }">
         Sound effects <input v-model.number="settings.effects" type="range" min="0" max="100" step="5" :disabled="settings.muted" class="h-9 accent-frost" @change="preview" />
@@ -60,13 +65,14 @@ function restart() {
       </label>
       <div class="flex flex-wrap items-center gap-3 border-t border-edge pt-4 short:pt-2">
         <template v-if="confirming">
-          <p class="basis-full">This erases your evidence, scores, board and unlocked suspects. Start from the beginning?</p>
+          <p class="basis-full">This erases your evidence, scores, board and unlocked suspects in {{ caseStore.story.title }}. Start from the beginning?</p>
           <button type="button" class="btn" @click="restart">Yes, erase it</button>
           <button type="button" class="btn" @click="confirming = false">Keep playing</button>
         </template>
         <template v-else>
           <button type="button" class="btn" @click="emit('help')">How to play</button>
           <button v-if="!['title', 'levels', 'board'].includes(caseStore.stage)" type="button" class="btn" @click="leave">Back to the suspects</button>
+          <button v-if="caseStore.stage !== 'title'" type="button" class="btn" @click="stories">Choose a story</button>
           <button v-if="caseStore.stage !== 'title'" type="button" class="btn" @click="confirming = true">Erase everything</button>
         </template>
       </div>

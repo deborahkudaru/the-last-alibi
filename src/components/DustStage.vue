@@ -1,27 +1,14 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { onMounted, useTemplateRef } from 'vue'
 import { paintedRoom } from '../art/painted'
-import { sfx } from '../audio/sound'
+import { HEIGHT, useWipe, WIDTH } from './useWipe'
 
 const emit = defineEmits<{ done: [] }>()
 const canvas = useTemplateRef('canvas')
 
-const WIDTH = 960
-const HEIGHT = 540
-// The brass plaque, split into cells so we can tell how much of it has been wiped.
+/** The brass plaque. */
 const PLAQUE = { x: 268, y: 424, w: 424, h: 80 }
-const COLUMNS = 16
-const ROWS = 4
-const BRUSH = 28
-
-const wiped = ref(new Set<number>())
-const progress = computed(() => wiped.value.size / (COLUMNS * ROWS))
-const clear = ref(false)
-
-let last: { x: number; y: number } | null = null
-let lastSound = 0
-let timer: ReturnType<typeof setTimeout> | undefined
-onBeforeUnmount(() => clearTimeout(timer))
+const { progress, clear, finish, wipe, lift } = useWipe(canvas, { area: PLAQUE, brush: 28, onClear: () => emit('done') })
 
 onMounted(() => {
   const ctx = canvas.value!.getContext('2d')!
@@ -68,59 +55,6 @@ onMounted(() => {
   ctx.fill()
   ctx.filter = 'none'
 })
-
-function finish() {
-  if (clear.value) return
-  clear.value = true
-  sfx.hint()
-  timer = setTimeout(() => emit('done'), 1500)
-}
-
-function wipe(event: PointerEvent) {
-  if (clear.value || (event.pointerType === 'mouse' && event.buttons === 0)) {
-    last = null
-    return
-  }
-  const element = canvas.value!
-  const box = element.getBoundingClientRect()
-  const x = ((event.clientX - box.left) / box.width) * WIDTH
-  const y = ((event.clientY - box.top) / box.height) * HEIGHT
-  const from = last ?? { x, y }
-  last = { x, y }
-
-  const ctx = element.getContext('2d')!
-  ctx.lineWidth = BRUSH * 2
-  ctx.lineCap = 'round'
-  ctx.shadowColor = '#000'
-  ctx.shadowBlur = 8
-  ctx.strokeStyle = 'rgba(0,0,0,.85)'
-  ctx.beginPath()
-  ctx.moveTo(from.x, from.y)
-  ctx.lineTo(x + 0.01, y)
-  ctx.stroke()
-
-  if (performance.now() - lastSound > 90) {
-    lastSound = performance.now()
-    sfx.wipe()
-  }
-
-  // Check along the whole stroke, because a fast swipe skips many pixels between events.
-  const steps = Math.ceil(Math.hypot(x - from.x, y - from.y) / 15) + 1
-  const next = new Set(wiped.value)
-  for (let cell = 0; cell < COLUMNS * ROWS; cell++) {
-    const cx = PLAQUE.x + ((cell % COLUMNS) + 0.5) * (PLAQUE.w / COLUMNS)
-    const cy = PLAQUE.y + (Math.floor(cell / COLUMNS) + 0.5) * (PLAQUE.h / ROWS)
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps
-      if (Math.hypot(from.x + (x - from.x) * t - cx, from.y + (y - from.y) * t - cy) < BRUSH) {
-        next.add(cell)
-        break
-      }
-    }
-  }
-  wiped.value = next
-  if (progress.value >= 0.88) finish()
-}
 </script>
 
 <template>
@@ -137,14 +71,14 @@ function wipe(event: PointerEvent) {
         :height="HEIGHT"
         class="absolute inset-0 size-full cursor-grab touch-none transition-opacity duration-1000 active:cursor-grabbing"
         :class="{ 'opacity-0': clear }"
-        @pointerdown="last = null; wipe($event)"
+        @pointerdown="lift(); wipe($event)"
         @pointermove="wipe"
-        @pointerup="last = null"
-        @pointerleave="last = null"
+        @pointerup="lift"
+        @pointerleave="lift"
       />
     </div>
     <div class="flex w-full max-w-xl items-center gap-4">
-      <div class="h-3 flex-1 border border-edge bg-night"><div class="h-full bg-frost transition-[width]" :style="{ width: `${Math.min(100, (progress / 0.88) * 100)}%` }" /></div>
+      <div class="h-3 flex-1 border border-edge bg-night"><div class="h-full bg-frost transition-[width]" :style="{ width: `${progress * 100}%` }" /></div>
       <!-- For anyone who cannot drag. -->
       <button type="button" class="btn" :disabled="clear" @click="finish">Use your sleeve</button>
     </div>
