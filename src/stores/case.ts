@@ -12,7 +12,7 @@ export const saveKey = (story: Story) => (story === STORIES[0] ? SAVE_KEY : `${S
 /** The story that was open last. */
 const STORY_KEY = 'the-last-alibi:story'
 
-const STAGES = ['title', 'levels', 'intro', 'search', 'closeUp', 'interrogation', 'accusation', 'epilogue', 'results', 'replay', 'board'] as const
+const STAGES = ['title', 'levels', 'intro', 'search', 'closeUp', 'meanwhile', 'interrogation', 'accusation', 'epilogue', 'credits', 'results', 'replay', 'board'] as const
 export type Stage = (typeof STAGES)[number]
 
 interface Save {
@@ -177,7 +177,9 @@ export const useCaseStore = defineStore('case', () => {
   }
 
   function go(next: Stage) {
-    if (next === 'results') {
+    // Somebody who left in the middle of the credits thinks that it was the end. Whatever they open next, the credits come first.
+    if (stage.value === 'title' && saved.value?.stage === 'credits' && level.value.accusation?.credits && ['levels', 'board'].includes(next)) return resume()
+    if (next === 'credits' || (next === 'results' && stage.value !== 'credits')) {
       best.value[levelId.value] = Math.max(total.value, best.value[levelId.value] ?? 0)
       countStep('finished', level.value)
     }

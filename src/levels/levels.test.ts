@@ -74,10 +74,10 @@ describe.each(LEVELS)('level: $title', (level) => {
   })
 
   it.runIf(level.accusation)('has an answer for everybody, and can be proven', () => {
-    const { killer, choices, wrong, questions, confession, epilogue, finale } = level.accusation!
+    const { killer, voice, choices, wrong, questions, confession, epilogue, finale } = level.accusation!
     expect([killer, ...Object.keys(wrong)].sort()).toEqual([...(choices ?? peopleIn(storyOf(level)))].sort())
     for (const { claim, proof, hit, miss } of questions) {
-      expect([claim.who, miss.who]).toEqual([killer, killer])
+      expect([claim.who, miss.who]).toEqual([voice ?? killer, voice ?? killer])
       expect(proof.length).toBeGreaterThan(0)
       for (const id of proof) expect(held).toContain(id)
       expect(hit.length).toBeGreaterThan(0)
@@ -100,6 +100,50 @@ describe('the stories', () => {
     expect(lines.some((l) => l.who === 'Yinka' && l.text.includes('That lace! It scratches you under the arms like a cat.'))).toBe(true)
     expect(findLevel('vip-lounge')!.interrogation!.rounds[0]!.testimony[0]!.text).toBe('Darling, you can cross me off. Look at me.')
     expect(findLevel('vip-lounge')!.interrogation!.opening.at(-1)!.text).toContain('looking left and right')
+  })
+})
+
+describe('The Last Message', () => {
+  it('keeps the words that the end of it depends on', () => {
+    const lines = findLevel('smart-dining')!.interrogation!.rounds.at(-1)!.breakdown
+    expect(lines.at(-1)).toEqual({ who: 'Kiki', text: 'He has travelled.' })
+    expect(lines.at(-2)).toMatchObject({ who: 'Ladi', text: expect.stringContaining('has anybody seen my husband') })
+    const { opening, rounds } = findLevel('smart-kitchen')!.interrogation!
+    expect(rounds.at(-1)!.breakdown.slice(-2)).toMatchObject([
+      { who: 'Ladi', text: 'I have told you mine. Now help me find Bitrus.' },
+      { who: 'Kiki', text: 'Detective, Mrs Okafor is ready for you.' },
+    ])
+    expect(rounds[0]!.testimony.some((s) => s.text.includes('He waved at my window before he entered the car. Eight years, Oga has never waved at me.'))).toBe(true)
+    expect(opening.find((l) => l.sound === 'clink')).toMatchObject({ who: 'Kiki', text: expect.stringContaining('(clink)') })
+    const zara = findLevel('smart-study')!.interrogation!.rounds.at(-1)!.breakdown
+    const slip = zara.findIndex((l) => l.who === 'Kiki' && l.text === 'Drink some water, Biscuit.')
+    expect(zara[slip + 1]).toMatchObject({ who: 'Zara', text: expect.stringContaining('He must have taught it that.') })
+    expect(findLevel('smart-server')!.intro.lines[1]).toMatchObject({ guest: 'Ladi', text: expect.stringContaining('You should not sit on that cold floor.') })
+    expect(EVIDENCE['server-sign'].note).toContain('No internet = no Kiki. Kene, stop asking.')
+    const { confession, credits } = findLevel('smart-garage')!.accusation!
+    expect(confession!.some((l) => l.who === 'Kene' && l.text === 'You are very good at this, detective. That is what makes me afraid.')).toBe(true)
+    expect(credits!.cut!.dark).toEqual({ who: 'Kiki', text: 'Well done, detective.' })
+    expect(credits!.cut!.after.at(-1)).toMatchObject({ who: 'Ladi', text: 'There is no light. There is no network. So who is talking?' })
+    expect(credits!.cut!.after.some((l) => l.text.includes('I was tired of it telling me that he has travelled. So I put off the light.'))).toBe(true)
+  })
+
+  it('stops its credits in the middle of the last name', () => {
+    const { names, cut } = findLevel('smart-garage')!.accusation!.credits!
+    const { reached } = cut!
+    const [, last] = names.at(-1)!
+    expect(last.startsWith(reached) && reached.length > 0 && reached.length < last.length).toBe(true)
+    // At the real end they begin with that same name.
+    expect(findLevel('smart-tunnel')!.accusation!.finale!.whole.credits!.names[0]![1]).toBe(last)
+  })
+
+  it('keeps the message and the last questions', () => {
+    const { meanwhile, accusation } = findLevel('smart-tunnel')!
+    expect(meanwhile!.find((l) => l.evidence === 'voice-message')).toMatchObject({ quiet: true, text: '"Ladi. Oga has given me his own jacket. He said this Jos cold will kill me. He wants me to warm the car. Cover my food, I am coming."' })
+    expect(accusation!.questions.at(-1)!.proof).toContain('kene-drive')
+    const { lines } = accusation!.finale!.whole
+    expect(lines.at(-1)!.text).toBe('He did. He always says thank you.')
+    expect(lines.some((l) => l.who === 'Zara' && l.text === 'You let me cry for you. And you called me Biscuit while I was doing it.')).toBe(true)
+    expect(EVIDENCE['kene-drive'].note).toContain('stand in front of the customers and tell them where their money went.')
   })
 })
 

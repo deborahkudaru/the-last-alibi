@@ -1,0 +1,22 @@
+import type { Moment } from './replay'
+
+/** What really happened, in order. Only for players who reached the best ending. Check every line against docs/message-bible.md. */
+export const MESSAGE_REPLAY: Moment[] = [
+  { time: 'Two years ago', room: 'smart-dining', who: 'Tobe', mood: 'calm', clue: 'tobe', text: 'Half the country saves in KoboJar, and Tobe is spending it: the house, the parties, the adverts. He pays the old customers with the money of the new ones.' },
+  { time: 'June', room: 'server-room', who: 'Kene', mood: 'nervous', clue: 'recorder', text: 'Kene sees that money is missing. He begins to write to a reporter, without his name. That is why Halima makes friends with Zara.' },
+  { time: 'Three weeks ago', room: 'tunnel', who: 'Tobe Okafor', mood: 'calm', clue: 'desk-microphone', text: 'If you run away, they chase you. If you are murdered, they build you a statue. Tobe finds an old mine behind the pantry, and he puts a chair and a microphone in it.' },
+  { time: 'Monday', room: 'smart-study', who: 'Kene', mood: 'angry', clue: 'kene-letter', text: 'Kene gives him until Friday to tell the customers where their money went. Tobe laughs, and he keeps only the half that sounds like a threat.' },
+  { time: 'Tuesday', room: 'smart-study', who: 'Zara', mood: 'broken', clue: 'travel-papers', text: 'Zara finds a passport with another name, and one ticket. She thinks that there is another woman, so she locks them away. Now Tobe needs somebody to find them for him.' },
+  { time: 'The night before', room: 'garage', who: 'Kene', mood: 'nervous', clue: 'camera-pictures', text: 'Tobe asks Kene to come outside and look at his tyre. The gate camera takes a picture. The big flowerpot is still whole.' },
+  { time: '6:50', place: 'The gate', room: 'smart-dining', who: 'Halima', mood: 'nervous', clue: 'gate-book', text: 'Halima cannot park, and she breaks the flowerpot. Tobe does not notice. It is the only mistake that he never finds out about.' },
+  { time: '8:20', place: 'The kitchen', room: 'smart-kitchen', who: 'Tobe', mood: 'calm', clue: 'drag-marks', text: 'He says that he is going for a drive. While Ladi goes round with the tea, he takes the spare cylinder out of her kitchen.' },
+  { time: '8:25', place: 'The garage', room: 'garage', who: 'Bitrus in the jacket', mood: 'calm', other: 'Tobe Okafor', clue: 'jacket-hanger', shock: true, text: 'He gives Bitrus his own jacket, because of the cold, and a watch to take to the repairer on Monday. "Warm the car. I am coming." Bitrus says thank you.' },
+  { time: '8:28', place: 'The server room', room: 'server-room', who: 'Kene', mood: 'nervous', clue: 'kene-drive', text: 'Kene copies the real accounts onto a small drive. He is down there for ten minutes, and he is nowhere near the car.' },
+  { time: '8:36', place: 'The kitchen', room: 'smart-kitchen', who: 'Ladi', mood: 'broken', clue: 'burnt-boot', text: 'A man in a cream jacket waves at the kitchen window. Ladi has soap on her hands, and she thinks that it is Oga. She does not wave back.' },
+  { time: '8:38', place: 'The car', room: 'garage', who: 'Bitrus in the jacket', mood: 'calm', clue: 'voice-message', text: 'Bitrus sends her a voice message. Her phone is in the basket with the others, and it is off.' },
+  { time: '8:39', place: 'The kitchen', room: 'smart-kitchen', who: 'Kene', mood: 'nervous', clue: 'covered-plate', text: 'Kene hides the drive under the plate that nobody looks at.' },
+  { time: '8:40', place: 'The dining room', room: 'smart-dining', who: 'Zara', mood: 'shocked', clue: 'broken-watch', shock: true, text: 'Everybody sees the watch and the jacket. Nobody sees the man.' },
+  { time: '8:45', place: 'Behind the pantry', room: 'tunnel', who: 'Tobe Okafor', mood: 'nervous', clue: 'server-sign', text: 'The network goes, and Kiki goes with it. Tobe switches on his microphone. "Everyone, please stay calm." From now on, every word is his.' },
+  { time: '9:30', place: 'The hall', room: 'smart-study', who: 'Tobe Okafor', mood: 'calm', clue: 'cylinder-key', text: "While you are in the kitchen, he puts the key in Kene's bag. Later he tells you about a small pocket in front." },
+  { time: 'Who killed Bitrus', room: 'tunnel', who: 'Tobe Okafor', mood: 'broken', other: 'Bitrus', clue: 'mended-glasses', text: 'Tobe did. Bitrus drove him for eight years, and he was chosen because he was the same height. Only one person asked where he was.' },
+]

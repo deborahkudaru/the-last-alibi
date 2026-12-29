@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { faceAt, MOODS, paintedPerson } from '../art/painted'
-import type { Character, Figure, Mood } from '../levels/types'
+import type { Figure, Mood } from '../levels/types'
 
 const props = defineProps<{
   /** The room behind them, already out of focus. */
   room: string
-  suspect: Character
+  suspect: Figure
   mood: Mood
   /** 'two' puts somebody else beside the suspect. */
   shot: 'wide' | 'medium' | 'close' | 'two'

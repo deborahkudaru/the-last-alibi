@@ -6,10 +6,17 @@ import { DRESSING_ROOM } from './dressingRoom'
 import { FINALE } from './finale'
 import { KITCHEN } from './kitchen'
 import { LIVING_ROOM } from './livingRoom'
+import { MESSAGE_REPLAY } from './messageReplay'
 import { OWAMBE_REPLAY } from './owambeReplay'
 import { PARTY_HALL } from './partyHall'
 import { PARTY_KITCHEN } from './partyKitchen'
 import { REPLAY } from './replay'
+import { SMART_DINING } from './smartDining'
+import { SMART_GARAGE } from './smartGarage'
+import { SMART_KITCHEN } from './smartKitchen'
+import { SMART_SERVER } from './smartServer'
+import { SMART_STUDY } from './smartStudy'
+import { SMART_TUNNEL } from './smartTunnel'
 import { STORAGE_ROOM } from './storageRoom'
 import { STUDY } from './study'
 import type { Character, Level, Story } from './types'
@@ -51,6 +58,23 @@ export const STORIES: Story[] = [
     levels: [DRESSING_ROOM, PARTY_KITCHEN, VIP_LOUNGE, CLOTH_STORE, PARTY_HALL, BACKSTAGE],
     replay: OWAMBE_REPLAY,
   },
+  {
+    id: 'last-message',
+    title: 'The Last Message',
+    tagline: 'A Night in Jos',
+    cover: 'smart-house',
+    outside: { lit: 'smart-house', dawn: 'smart-house-dawn' },
+    weather: 'wind',
+    victim: 'tobe',
+    cast: [
+      { who: 'Halima', about: "Halima Sani. She came as Zara's friend from school." },
+      { who: 'Ladi', about: "Ladi Dalyop. The cook. Her husband is Tobe's driver." },
+      { who: 'Zara', about: "Zara Okafor. Tobe's wife." },
+      { who: 'Kene', about: 'Kene Obi. He and Tobe built KoboJar together.' },
+    ],
+    levels: [SMART_DINING, SMART_KITCHEN, SMART_STUDY, SMART_SERVER, SMART_GARAGE, SMART_TUNNEL],
+    replay: MESSAGE_REPLAY,
+  },
 ]
 
 export const LEVELS: Level[] = STORIES.flatMap((story) => story.levels)
@@ -70,6 +94,7 @@ export function neighbours(level: Level): { previous?: Level; next?: Level } {
 export const evidenceIn = (level: Level): EvidenceId[] => [
   ...level.search.targets.flatMap((target) => target.evidence ?? []),
   level.closeUp.evidence,
+  ...(level.meanwhile ?? []).flatMap((line) => line.evidence ?? []),
 ]
 
 /** Everything the player already holds when a level starts. */

@@ -21,7 +21,7 @@ export interface SearchCallbacks {
   onMiss: () => void
   onChange: () => void
   onBlackout: (started: boolean) => void
-  /** An object was moved, a new match was struck, or somebody is walking past. */
+  /** An object was moved, a new match was struck, a shutter fell, another corner was lit, the screens began to talk again, the alarm sounded, or somebody is walking past. */
   onTwist: () => void
   /** The browser took the graphics away (a driver reset, or waking from sleep), or gave them back. */
   onPicture: (lost: boolean) => void
@@ -45,6 +45,8 @@ export class SearchScene extends Phaser.Scene {
   private sparks!: Phaser.GameObjects.Particles.ParticleEmitter
   private held = new Set<string>()
   private clear = true
+  /** What has been in the one lit corner. */
+  private readonly lit = new Set<string>()
   private tidyAt = Infinity
   /** The lamp is out, so taps do not count. */
   private covered = false
@@ -250,14 +252,14 @@ export class SearchScene extends Phaser.Scene {
     this.held.clear()
   }
 
-  hint(): boolean {
-    if (this.frozen || this.seconds < this.hintReadyAt) return false
+  hint(): Target | undefined {
+    if (this.frozen || this.seconds < this.hintReadyAt) return
     const target = this.round.listed.find((t) => t !== null)
-    if (!target) return false
+    if (!target) return
     this.hintReadyAt = this.seconds + HINT_RECHARGE
     this.ring(target)
     this.callbacks.onChange()
-    return true
+    return target
   }
 
   /** The same help as a hint, but nobody had to ask, and the hint is still there to use. */
@@ -477,6 +479,11 @@ export class SearchScene extends Phaser.Scene {
       this.callbacks.onBlackout(!clear)
       return
     }
+    if (this.level.blackout.kind === 'screens') {
+      this.room?.play(!clear, this.callbacks.onTwist)
+      this.callbacks.onBlackout(!clear)
+      return
+    }
     if (this.level.blackout.kind === 'tidy') {
       this.tidyAt = clear ? Infinity : this.seconds + 1.5
       this.callbacks.onBlackout(!clear)
@@ -489,6 +496,11 @@ export class SearchScene extends Phaser.Scene {
       if (kind === 'flicker') this.room.flicker(!clear)
       else if (kind === 'match') this.room.match(!clear, this.callbacks.onTwist)
       else if (kind === 'party') this.room.party(!clear)
+      else if (kind === 'shutters') this.room.shut(!clear, this.callbacks.onTwist)
+      else if (kind === 'lies') this.room.lies(!clear, () => this.nextLie(), this.callbacks.onTwist)
+      else if (kind === 'headlamps') this.room.lightTheCar(!clear, this.roaming ? 1.1 : 0.6)
+      else if (kind === 'alarm') this.room.alarm(!clear, this.callbacks.onTwist)
+      else if (kind === 'corners') this.room.corners(!clear, this.roaming ? 0.9 : 0.5, () => this.nextCorner(), this.callbacks.onTwist)
       else this.room.setPower(clear)
       return this.callbacks.onBlackout(!clear)
     }
@@ -505,6 +517,29 @@ export class SearchScene extends Phaser.Scene {
       this.tweens.add({ targets: this.darkness, alpha: clear ? 0 : 1, duration: this.calm ? 300 : 700, ease: 'Bounce.easeOut' })
     }
     this.callbacks.onBlackout(!clear)
+  }
+
+  /** The part of the room with the thing that was lit longest ago, so everything on the list gets its turn. */
+  private nextCorner() {
+    const waiting = this.round.listed.filter((t) => t !== null)
+    const target = waiting.find((t) => !this.lit.has(t.id)) ?? waiting[0]
+    if (!target) return this.level.light
+    if (this.lit.has(target.id)) this.lit.clear()
+    this.lit.add(target.id)
+    // Not exactly on it. That would be a hint.
+    const { width, height } = SCENE
+    return { x: width * (target.x < width / 2 ? 0.25 : 0.75), y: height * (target.y < height / 2 ? 0.34 : 0.68) }
+  }
+
+  /** Something that is not on the list, and is in sight. */
+  private nextLie() {
+    const { decoys } = this.level
+    const near = decoys.filter((d) => !this.roaming || Math.abs(d.x - this.view.x) < 300)
+    const from = near.length ? near : decoys
+    const next = from.find((d) => !this.lit.has(d.id)) ?? from[0]!
+    if (this.lit.has(next.id)) for (const d of from) this.lit.delete(d.id)
+    this.lit.add(next.id)
+    return { x: next.x, y: next.y }
   }
 
   private makeLightTextures() {

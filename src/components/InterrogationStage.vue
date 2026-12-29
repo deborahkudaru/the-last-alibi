@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { hasFace } from '../art/painted'
 import { sfx } from '../audio/sound'
 import type { EvidenceId } from '../data/evidence'
-import type { Bluff, Character, Line, Mood } from '../levels/types'
+import type { Bluff, Line, Mood, Suspect } from '../levels/types'
 import { settings } from '../settings'
 import { useCaseStore } from '../stores/case'
 import EvidenceArt from './EvidenceArt.vue'
@@ -55,7 +55,7 @@ const line = computed<Line>(() => {
 const inTestimony = computed(() => phase.value === 'testimony' && !reply.value && !shutDown.value)
 
 // The portrait keeps its last expression while somebody without a picture is speaking.
-const face = computed<{ who: Character; mood: Mood }>(() => {
+const face = computed<{ who: Suspect; mood: Mood }>(() => {
   const spoken = [...lines.value.slice(0, position.value + 1)].reverse().find((l) => hasFace(l.who))
   const current = hasFace(line.value.who) ? line.value : spoken
   const who = current && hasFace(current.who) ? current.who : script.suspect
@@ -63,6 +63,8 @@ const face = computed<{ who: Character; mood: Mood }>(() => {
 })
 
 const { shown, done, finish } = useTypewriter(() => (briefed.value ? line.value.text : ''), () => sfx.letter(line.value.who))
+
+watch([line, briefed], () => briefed.value && line.value.sound && sfx[line.value.sound]())
 
 /** Cuts like a film: wide to begin, closer for an answer that matters, and both of them when somebody else speaks. */
 const shot = computed(() => {
@@ -203,7 +205,7 @@ onBeforeUnmount(() => clearTimeout(slamTimer))
     </div>
 
     <section class="absolute inset-x-0 bottom-0 mx-auto w-full max-w-5xl p-4 short:p-2">
-      <button type="button" class="block w-full cursor-pointer rounded-[3px] border border-edge bg-night/92 p-4 pt-3 text-left short:p-2.5" @click="next">
+      <button type="button" class="block w-full cursor-pointer rounded-[3px] border border-edge bg-night/92 p-4 pt-3 text-left short:p-2.5" :class="{ 'house-speaks': line.who === 'Kiki' }" @click="next">
         <span class="font-title text-lg font-bold" :class="line.who === 'You' ? 'text-paper' : 'text-frost'">{{ line.who }}</span>
         <span aria-hidden="true" class="mt-1 block min-h-[2.8em] font-title text-2xl leading-snug max-sm:min-h-[5.6em] max-sm:text-xl short:text-lg" :class="{ italic: inTestimony }">{{ shown }}</span>
         <span class="sr-only" aria-live="polite">{{ line.text }}</span>
@@ -264,6 +266,9 @@ onBeforeUnmount(() => clearTimeout(slamTimer))
 
 <style scoped>
 @reference '../style.css';
+
+/* Kiki is a line of light on the wall, so her words have one too. */
+.house-speaks { @apply border-t-[#8fd0ff]; box-shadow: 0 -1px 14px #58b4ffb3, inset 0 6px 14px -8px #58b4ff99; }
 
 .choice {
   @apply min-h-11 cursor-pointer rounded-[3px] border border-edge bg-night/92 px-3 py-1.5 text-left font-title text-lg leading-tight transition-colors hover:border-frost hover:bg-panel disabled:cursor-default disabled:text-paper/55 disabled:hover:border-edge max-sm:text-base short:text-base;

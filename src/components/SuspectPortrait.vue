@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { paintedPerson } from '../art/painted'
-import type { Character, Mood } from '../levels/types'
+import type { Figure, Mood } from '../levels/types'
 
-defineProps<{ who: Character; mood: Mood }>()
+defineProps<{ who: Figure; mood: Mood }>()
 </script>
 
 <template>

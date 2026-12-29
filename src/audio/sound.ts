@@ -7,13 +7,15 @@ let context: AudioContext | undefined
 let ambience: GainNode
 let effects: GainNode
 let noiseBuffer: AudioBuffer
+/** Not even the wind. */
+let silent = false
 let weather: 'wind' | 'rain' = 'wind'
 let outside: { wind: GainNode; rain: GainNode } | undefined
 
 function applyVolumes() {
   if (!context) return
   const level = (percent: number) => (settings.muted ? 0 : percent / 100)
-  ambience.gain.setTargetAtTime(level(settings.ambience), context.currentTime, 0.05)
+  ambience.gain.setTargetAtTime(silent ? 0 : level(settings.ambience), context.currentTime, silent ? 0.01 : 0.05)
   effects.gain.setTargetAtTime(level(settings.effects), context.currentTime, 0.05)
 }
 watch(settings, applyVolumes)
@@ -45,6 +47,43 @@ export function setWeather(now: 'wind' | 'rain') {
   if (!context || !outside) return
   outside.wind.gain.setTargetAtTime(now === 'wind' ? 0.05 : 0, context.currentTime, 0.4)
   outside.rain.gain.setTargetAtTime(now === 'rain' ? 0.045 : 0, context.currentTime, 0.4)
+}
+
+/** Takes away everything that is always there: the weather, the hum and the music. */
+export function hush(on: boolean) {
+  silent = on
+  applyVolumes()
+}
+
+/** The tune under the credits: slow warm chords, and a few notes on top. Call what it returns to cut it off in the middle. */
+export function playCredits(): () => void {
+  if (!context) return () => {}
+  const ctx = context
+  const out = new GainNode(ctx, { gain: 1 })
+  const soft = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 1500 })
+  soft.connect(out).connect(ambience)
+  const start = ctx.currentTime + 0.05
+  const note = (frequency: number, at: number, length: number, gain: number, type: OscillatorType) => {
+    const osc = new OscillatorNode(ctx, { type, frequency })
+    const envelope = new GainNode(ctx, { gain: 0 })
+    envelope.gain.setValueAtTime(0, start + at)
+    envelope.gain.linearRampToValueAtTime(gain, start + at + Math.min(0.25, length * 0.1))
+    envelope.gain.exponentialRampToValueAtTime(0.0001, start + at + length)
+    osc.connect(envelope).connect(soft)
+    osc.start(start + at)
+    osc.stop(start + at + length + 0.05)
+  }
+  const BAR = 2.1
+  const CHORDS = [[131, 196, 262, 330], [98, 196, 247, 294], [110, 220, 262, 330], [87, 175, 262, 349]]
+  const TUNE = [[659, 784], [587, 494], [523, 659], [698, 659]]
+  for (let bar = 0; bar < 8; bar++) {
+    for (const frequency of CHORDS[bar % 4]!) note(frequency, bar * BAR, BAR * 1.25, 0.075, 'triangle')
+    TUNE[bar % 4]!.forEach((frequency, i) => note(frequency, bar * BAR + 0.5 + i * BAR * 0.45, 1.5, 0.1, 'sine'))
+  }
+  return () => {
+    out.gain.setValueAtTime(0, ctx.currentTime)
+    out.disconnect()
+  }
 }
 
 function startAmbience(ctx: AudioContext) {
@@ -125,7 +164,7 @@ export const sfx = {
     tone(880, 0.5, { gain: 0.1, to: 1320 })
   },
   letter(who: string) {
-    tone({ Joshua: 190, Abigail: 330, Emmanuel: 110, Elizabeth: 270, Dapo: 170, Gbenga: 105, Yinka: 295, Risikat: 255, Simi: 420, 'A small voice': 420, You: 150 }[who] ?? 240, 0.035, { type: 'square', gain: 0.022 })
+    tone({ Joshua: 190, Abigail: 330, Emmanuel: 110, Elizabeth: 270, Dapo: 170, Gbenga: 105, Yinka: 295, Risikat: 255, Simi: 420, 'A small voice': 420, Halima: 315, Ladi: 235, Zara: 285, 'Tobe Okafor': 165, Kene: 140, Kiki: 660, You: 150 }[who] ?? 240, 0.035, { type: 'square', gain: 0.022 })
   },
   sting() {
     for (const f of [98, 104, 147, 208]) tone(f, 1.8, { type: 'sawtooth', gain: 0.08 })
@@ -144,6 +183,54 @@ export const sfx = {
   powerUp() {
     for (let i = 0; i < 5; i++) noise(0.09, 320, 0.35, i * 0.13)
     tone(40, 1.4, { type: 'sawtooth', gain: 0.1, to: 120, delay: 0.3 })
+  },
+  /** A car, some way off. */
+  bang() {
+    noise(0.12, 5000, 0.5)
+    noise(2.4, 420, 0.95, 0.03)
+    tone(95, 2.2, { gain: 0.55, to: 24 })
+    for (let i = 0; i < 6; i++) tone(2100 + Math.random() * 1500, 0.16, { type: 'triangle', gain: 0.05, delay: 0.32 + i * 0.09 })
+  },
+  /** Steel, coming down. */
+  shutter() {
+    for (let i = 0; i < 6; i++) noise(0.05, 2600, 0.12, i * 0.075)
+    noise(0.18, 700, 0.45, 0.48)
+    tone(80, 0.3, { gain: 0.35, to: 36, delay: 0.48 })
+  },
+  /** A loudspeaker that comes on by itself. */
+  crackle() {
+    for (let i = 0; i < 5; i++) noise(0.04, 5200, 0.12, i * 0.06 + Math.random() * 0.03)
+    tone(196, 0.5, { type: 'sawtooth', gain: 0.03, to: 180, delay: 0.1 })
+  },
+  /** A steel door, rolling down until it hits the floor. */
+  rollDoor() {
+    for (let i = 0; i < 11; i++) noise(0.07, 1900, 0.16, i * 0.055)
+    noise(0.3, 600, 0.6, 0.58)
+    tone(70, 0.5, { gain: 0.45, to: 30, delay: 0.58 })
+  },
+  /** Every phone in the house, at the same time. */
+  phones() {
+    for (const [i, frequency] of [880, 1047, 1319, 784, 1175].entries()) {
+      for (let ring = 0; ring < 5; ring++) {
+        tone(frequency, 0.13, { type: 'triangle', gain: 0.07, delay: 0.17 * i + ring * 0.62 })
+        tone(frequency * 1.25, 0.13, { type: 'triangle', gain: 0.06, delay: 0.17 * i + 0.14 + ring * 0.62 })
+      }
+    }
+  },
+  zip() {
+    noise(0.05, 5600, 0.12)
+  },
+  /** One big switch. After it there is nothing. */
+  cut() {
+    noise(0.04, 2400, 0.5)
+    tone(64, 0.2, { gain: 0.4, to: 30 })
+  },
+  alarm() {
+    tone(330, 1.5, { type: 'triangle', gain: 0.09, to: 440 })
+    tone(332, 1.5, { type: 'sine', gain: 0.07, to: 442 })
+  },
+  key() {
+    tone(1250, 0.06, { gain: 0.09 })
   },
   gust() {
     noise(2.2, 1100, 0.5)

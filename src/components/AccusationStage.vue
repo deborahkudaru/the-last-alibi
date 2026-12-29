@@ -2,8 +2,9 @@
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { hasFace } from '../art/painted'
 import { sfx } from '../audio/sound'
+import type { CardId } from '../data/board'
 import { type EvidenceId, isEvidenceId } from '../data/evidence'
-import type { Character, EndingId, Line, Mood } from '../levels/types'
+import type { EndingId, Line, Mood, Suspect } from '../levels/types'
 import { settings } from '../settings'
 import { useCaseStore } from '../stores/case'
 import EvidenceArt from './EvidenceArt.vue'
@@ -19,14 +20,14 @@ const choices = script.choices ?? caseStore.people
 
 /** Pointing at someone, listening, or being asked to prove something. */
 const phase = ref<'who' | 'talk' | 'prove'>('who')
-const cleared = ref<Character[]>([])
+const cleared = ref<Suspect[]>([])
 const questionIndex = ref(0)
 /** Whether each question so far was proven. */
 const answers = ref<boolean[]>([])
 const proven = computed(() => answers.value.filter(Boolean).length)
 const missed = ref(false)
 /** In the last chapter there is no way back, so ask first. */
-const certain = ref<Character | null>(null)
+const certain = ref<Suspect | null>(null)
 const mistakes = ref(0)
 const choosing = ref(false)
 const closed = ref(false)
@@ -40,7 +41,8 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 const question = computed(() => script.questions[questionIndex.value]!)
 const line = computed<Line | undefined>(() => (phase.value === 'prove' ? question.value.claim : spoken.value[position.value]))
-const face = ref<{ who: Character; mood: Mood }>({ who: script.killer, mood: 'calm' })
+/** Nobody, while a voice is speaking that has no face. */
+const face = ref<{ who: Suspect; mood: Mood } | null>(script.voice ? null : { who: script.killer, mood: 'calm' })
 
 const { shown, done, finish } = useTypewriter(() => (phase.value === 'who' ? '' : (line.value?.text ?? '')), () => sfx.letter(line.value?.who ?? 'You'))
 
@@ -51,11 +53,12 @@ watch(jolt, () => {
   camera.value?.animate(at.map((translate) => ({ translate })), 450)
 }, { flush: 'post' })
 
-const shot = computed(() => (face.value.mood === 'shocked' || face.value.mood === 'broken' ? 'close' : 'medium'))
+const shot = computed(() => (face.value?.mood === 'shocked' || face.value?.mood === 'broken' ? 'close' : 'medium'))
 
 /** The portrait keeps its last expression while you are the one speaking. */
 function look() {
-  if (line.value && hasFace(line.value.who)) face.value = { who: line.value.who, mood: line.value.mood ?? 'calm' }
+  if (line.value && line.value.who === script.voice) face.value = null
+  else if (line.value && hasFace(line.value.who)) face.value = { who: line.value.who, mood: line.value.mood ?? 'calm' }
   if (line.value?.mood === 'shocked') jolt.value++
 }
 
@@ -84,14 +87,14 @@ function next() {
   }
 }
 
-function point(who: Character) {
+function point(who: Suspect) {
   if (finale) certain.value = who
   else accuse(who)
 }
 
-function accuse(who: Character) {
+function accuse(who: Suspect) {
   certain.value = null
-  face.value = { who, mood: 'shocked' }
+  face.value = script.voice && who === script.killer ? null : { who, mood: 'shocked' }
   jolt.value++
   sfx.slam()
   if (who === script.killer) return say(script.opening, demandProof)
@@ -108,7 +111,7 @@ function present(id: EvidenceId) {
     mistakes.value++
     sfx.miss()
     if (finale && missed.value) {
-      return say([question.value.miss, { who: 'You', text: 'You have nothing else to show. She has slipped past that one.' }], () => answer(false))
+      return say([question.value.miss, { who: 'You', text: script.passed ?? 'You have nothing else to show. She has slipped past that one.' }], () => answer(false))
     }
     const push = missed.value ? (question.value.plainer ?? question.value.hint) : question.value.hint
     missed.value = true
@@ -151,12 +154,21 @@ function closeCase() {
 }
 
 // Whatever the player tied to the killer on their board is offered first.
+const card = script.framed?.card ?? (script.killer as CardId)
+const name = script.killer.split(' ')[0]
 const tied = computed(() =>
-  caseStore.strings.filter((pair) => pair.includes(script.killer)).flatMap((pair) => pair.filter(isEvidenceId)),
+  caseStore.strings.filter((pair) => pair.includes(card)).flatMap((pair) => pair.filter(isEvidenceId)),
 )
+/** A voice, drawn as three waves that are flat at both ends. */
+const WAVES = [1, 2, 3].map((n) => `M0 100${Array.from({ length: 120 }, (_, i) => {
+  const x = (i + 1) * 10
+  const swell = Math.sin((x / 1200) * Math.PI) ** 3
+  return `L${x} ${(100 + Math.sin(x / (9 + n * 5) + n) * Math.cos(x / (31 - n * 4)) * swell * (92 - n * 18)).toFixed(1)}`
+}).join('')}`)
+
 const groups = computed(() =>
   [
-    { title: `Tied to ${script.killer} on your board`, items: caseStore.notebook.filter((item) => tied.value.includes(item.id)) },
+    { title: `Tied to ${name} on your board`, items: caseStore.notebook.filter((item) => tied.value.includes(item.id)) },
     { title: 'Everything else', items: caseStore.notebook.filter((item) => !tied.value.includes(item.id)) },
   ].filter((group) => group.items.length > 0),
 )
@@ -178,7 +190,8 @@ const groups = computed(() =>
             @click="point(who)"
           >
             <span class="block overflow-hidden bg-[radial-gradient(ellipse_at_50%_0%,#7fb0d6,#12202f_75%)] px-2 pt-3">
-              <SuspectPortrait :who="who" mood="nervous" aria-hidden="true" class="mx-auto h-[min(20rem,42dvh)] max-w-full group-disabled:brightness-25 max-sm:h-[24dvh]" />
+              <span v-if="script.framed?.who === who" class="framed mx-auto grid h-[min(20rem,42dvh)] max-w-full place-items-center max-sm:h-[24dvh]"><EvidenceArt :id="script.framed.card" class="size-[min(12rem,26dvh)] max-sm:size-28" /></span>
+              <SuspectPortrait v-else :who="who" mood="nervous" aria-hidden="true" class="mx-auto h-[min(20rem,42dvh)] max-w-full group-disabled:brightness-25 max-sm:h-[24dvh]" />
             </span>
             <span class="block py-2 font-title text-2xl font-bold max-sm:text-xl short:py-1 short:text-lg">{{ who }}</span>
             <span v-if="cleared.includes(who)" class="block pb-2 text-frost short:pb-1 short:text-sm">{{ script.cleared?.[who] ?? 'Did not do it' }}</span>
@@ -190,7 +203,13 @@ const groups = computed(() =>
     <template v-else>
       <h1 class="sr-only">The accusation</h1>
       <div ref="camera" class="absolute -inset-3">
-        <PaintedShot :key="face.who" :room="caseStore.level.search.painting.talk" :suspect="face.who" :mood="face.mood" :shot="shot" :speaking="face.who" />
+        <PaintedShot v-if="face" :key="face.who" :room="caseStore.level.search.painting.talk" :suspect="face.who" :mood="face.mood" :shot="shot" :speaking="face.who" />
+        <!-- Only the house, and the line of light that moves when it speaks. -->
+        <template v-else>
+          <img :src="caseStore.level.search.painting.url" alt="" class="absolute inset-0 size-full object-cover brightness-50" />
+          <div class="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-night to-transparent" />
+          <svg viewBox="0 0 1200 200" preserveAspectRatio="none" class="voice absolute inset-x-0 top-[24%] h-[22%] w-full" :class="{ speaking: !done }" role="img" aria-label="A thin line of blue light."><path v-for="n in 3" :key="n" :d="WAVES[n - 1]" /></svg>
+        </template>
       </div>
       <div class="absolute top-3 left-3 bg-night/75 px-2.5 pt-0.5 pb-2 short:top-1.5" role="img" :aria-label="`${proven} of ${script.questions.length} things proven`">
         <p class="font-title text-lg">Proven</p>
@@ -231,7 +250,25 @@ const groups = computed(() =>
 
     <!-- Over the words, so it never covers a face. -->
     <div v-if="closed" class="absolute inset-0 flex items-end justify-center bg-night/70 pb-[9dvh]" role="alert">
-      <p class="animate-slam border-y-8 border-night bg-frost px-12 py-4 text-center font-title text-7xl font-bold text-night max-sm:px-6 max-sm:text-5xl">Case closed</p>
+      <p class="animate-slam border-y-8 border-night bg-frost px-12 py-4 text-center font-title text-7xl font-bold text-night max-sm:px-6 max-sm:text-5xl" :class="{ 'text-6xl! max-sm:text-4xl!': script.stamp }">{{ script.stamp ?? 'Case closed' }}</p>
     </div>
   </main>
 </template>
+
+<style scoped>
+.framed > :deep(*) { border: 10px solid #4b3a2a; border-radius: 2px; box-shadow: 0 0 0 1px #8b7355, 0 14px 22px #000b; }
+
+/* Flat when nobody speaks. */
+.voice {
+  overflow: visible;
+  filter: drop-shadow(0 0 10px #58b4ff);
+  path { fill: none; stroke: #bfe4ff; stroke-width: 3; vector-effect: non-scaling-stroke; transform-origin: 50% 50%; transform: scaleY(0.03); transition: transform 0.25s; }
+  path:nth-child(2) { opacity: 0.6; }
+  path:nth-child(3) { opacity: 0.35; }
+}
+.speaking path { animation: speak 0.55s ease-in-out infinite alternate; }
+.speaking path:nth-child(2) { animation-duration: 0.8s; }
+.speaking path:nth-child(3) { animation-duration: 0.4s; }
+@keyframes speak { from { transform: scaleY(0.12); } to { transform: scaleY(0.95); } }
+@media (prefers-reduced-motion: reduce) { .speaking path { animation: none; transform: scaleY(0.6); } }
+</style>

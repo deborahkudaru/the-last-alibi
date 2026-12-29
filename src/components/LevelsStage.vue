@@ -33,7 +33,7 @@ const earned = computed(() => {
   return Math.min(stars(best.value ?? 0), limit)
 })
 /** Somebody who can no longer be accused, or has not been met yet, is only a shadow. */
-const known = (who: Character, level: Level) => (level.accusation?.choices?.includes(who) ?? true) && levels.some((l) => l.interrogation?.suspect === who && caseStore.isUnlocked(l))
+const known = (who: Character, level: Level) => ((level.accusation?.choices?.includes(who) ?? true) || level.accusation?.beside?.includes(who)) && levels.some((l) => l.interrogation?.suspect === who && caseStore.isUnlocked(l))
 
 /** The last lie this suspect was caught in. Only shown once they have been questioned. */
 const lie = computed(() => {
@@ -45,9 +45,9 @@ const lie = computed(() => {
 const scenes = computed(() =>
   shots.value.map(({ who, level, tab }) => ({
     tab,
-    room: level.search.painting.talk,
+    room: level.cover?.talk ?? level.search.painting.talk,
     who,
-    thumb: who ? paintedPerson(who, 'calm') : level.search.painting.url,
+    thumb: who ? paintedPerson(who, 'calm') : (level.cover?.room ?? level.search.painting.url),
     hidden: who ? !known(who, level) : !caseStore.isUnlocked(level),
   })),
 )
@@ -96,6 +96,8 @@ function start(target: Level) {
 
 const startLabel = computed(() => {
   const again = best.value ? ' again' : ''
+  const { start } = shot.value.level.profile
+  if (start) return start + again
   return shot.value.who ? `Question ${shot.value.who}${again}` : `Search ${shot.value.level.title.replace('The ', 'the ').replace(' Room', ' room')}${again}`
 })
 const firstLabel = computed(() => {

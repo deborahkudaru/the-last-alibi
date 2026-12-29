@@ -24,14 +24,22 @@ export interface Target {
  * With 'dust' and 'smoke', the lamp is on, but the air is full.
  * With 'balloons', they fall all over the room, and a tap pops the one in front.
  * With 'party', the lamp is off and coloured party lights turn slowly through the room.
+ * With 'shutters', steel comes down over the windows one by one, and a blue light moves along the wall as if it were looking.
+ * With 'corners', the house lights one part of the room at a time, always a part with something to find in it.
+ * With 'screens', every screen in the room comes on, too bright, and somebody talks on them.
+ * With 'alarm', the lamp is off and the room turns red and dark, red and dark, slowly.
+ * With 'headlamps', a steel door comes down, and only the lamps of a car are left.
+ * With 'lies', the lamp burns low, and a blue light points at things that nobody asked for.
  */
 export interface Blackout {
-  kind: 'dark' | 'dust' | 'smoke' | 'flicker' | 'tidy' | 'match' | 'footsteps' | 'party' | 'balloons'
+  kind: 'dark' | 'dust' | 'smoke' | 'flicker' | 'tidy' | 'match' | 'footsteps' | 'party' | 'balloons' | 'shutters' | 'corners' | 'screens' | 'alarm' | 'headlamps' | 'lies'
   /** Number of objects found when it starts and ends. */
   from: number
   until: number
   startText: string
   endText: string
+  /** What is heard while it lasts, one after another. */
+  heard?: string[]
 }
 
 export interface SearchScene {
@@ -42,6 +50,14 @@ export interface SearchScene {
     moon?: { x: number; y: number }
     /** The colour of the lamp, if it is not a warm bulb. */
     lamp?: number
+    /** Laid over the painting, and where each window starts and ends in it. */
+    shutters?: { url: string; panes: [number, number][] }
+    /** The same, for screens: left, top, right and bottom of each. */
+    screens?: { url: string; panes: [number, number, number, number][] }
+    /** The part of a rolling door that is still up at first, and its place when it is down: left, top, right and bottom. */
+    door?: { url: string; box: [number, number, number, number] }
+    /** Where the lamps of a car are. */
+    headlamps?: [number, number][]
   }
   targets: Target[]
   /** Never on the list. They keep the room cluttered. */
@@ -52,11 +68,13 @@ export interface SearchScene {
 }
 
 export type Mood = 'calm' | 'nervous' | 'angry' | 'shocked' | 'broken'
-export type Character = 'Joshua' | 'Emmanuel' | 'Elizabeth' | 'Abigail' | 'Dapo' | 'Gbenga' | 'Yinka' | 'Risikat'
-/** Somebody who can stand in a picture. The victim is only seen in the replay. */
-export type Figure = Character | 'Mama Lace'
-/** Simi is only ever heard, so there is no picture of her. Until somebody finds her, she is a small voice. */
-export type Speaker = Character | 'You' | 'Simi' | 'A small voice'
+export type Character = 'Joshua' | 'Emmanuel' | 'Elizabeth' | 'Abigail' | 'Dapo' | 'Gbenga' | 'Yinka' | 'Risikat' | 'Halima' | 'Ladi' | 'Zara' | 'Kene'
+/** Somebody who can stand in a picture. Not all of them can be questioned. */
+export type Figure = Suspect | 'Mama Lace' | 'Tobe' | 'Bitrus' | 'Bitrus in the jacket'
+/** Anybody who can be accused. */
+export type Suspect = Character | 'Tobe Okafor'
+/** Some people are only ever heard, so there is no picture of them. Until somebody finds Simi, she is a small voice. Kiki is a house. */
+export type Speaker = Suspect | 'You' | 'Simi' | 'A small voice' | 'Kiki'
 
 export interface Line {
   who: Speaker
@@ -64,6 +82,8 @@ export interface Line {
   mood?: Mood
   /** Only said if the suspect trusts the player by now, or has had enough of them. */
   when?: 'trusting' | 'hurt'
+  /** Heard as they say it. */
+  sound?: 'clink'
 }
 
 /** Something the player can say, in their own words, and the answer to it. */
@@ -110,8 +130,28 @@ export interface IntroLine {
   lights?: boolean
   shock?: boolean
   scream?: boolean
+  /** Something explodes. */
+  bang?: boolean
+  /** Who is standing there while this is read, in the room or on a screen. */
+  guest?: Figure
+  mood?: Mood
+  onScreen?: boolean
+  /** Another picture to look at while this is read, and how far across it a narrow screen looks. */
+  view?: { url: string; across: string }
   /** Morning comes. */
   dawn?: boolean
+  /** The room behind whoever is standing there, if it is not the room of this chapter. */
+  room?: string
+  /** The light is off, and somebody is holding a torch. */
+  torch?: boolean
+  /** Every phone in the house. */
+  ring?: boolean
+  /** Nothing else is heard while this is read. */
+  quiet?: boolean
+  /** Goes into the notebook after this. */
+  evidence?: EvidenceId
+  /** A blue light turns slowly in the mist, from here on. */
+  blue?: boolean
 }
 
 /** Something the killer says that the player has to prove wrong. */
@@ -135,23 +175,53 @@ export interface FinaleEnding {
   epilogue: IntroLine[]
   lead: string
   question: string
+  credits?: Credits
+}
+
+export interface Credits {
+  /** The paintings behind the names. */
+  rooms: string[]
+  names: [role: string, name: string][]
+  /** If they do not get to the end. */
+  cut?: {
+    /** How much of the last name is on the screen when the light goes. */
+    reached: string
+    /** Said in the dark. */
+    dark: Line
+    /** Said by torchlight. */
+    after: Line[]
+    /** What is on the back of the last card. */
+    card: string
+  }
 }
 
 export interface Accusation {
-  killer: Character
+  killer: Suspect
+  /** Whose voice they hide behind. Until the end nobody is there to look at. */
+  voice?: Speaker
   /** Replaces the usual question above the line-up. */
   prompt?: { title: string; text: string }
   /** Who can be accused. Everybody, unless this is set. */
-  choices?: Character[]
+  choices?: Suspect[]
+  /** Cannot be accused, because they are standing next to you. */
+  beside?: Character[]
+  /** The one who is only a picture on the wall, and what is on it. */
+  framed?: { who: Suspect; card: EvidenceId }
+  /** What is said when a proof is missed for good. */
+  passed?: string
+  /** What is stamped over the last words. */
+  stamp?: string
   /** What is written under somebody who has been ruled out, if it is not "Did not do it". */
-  cleared?: Partial<Record<Character, string>>
+  cleared?: Partial<Record<Suspect, string>>
   /** Why it was not each of the others. */
-  wrong: Partial<Record<Character, Line[]>>
+  wrong: Partial<Record<Suspect, Line[]>>
   opening: Line[]
   questions: Question[]
   /** What follows when everything is proven. */
   confession?: Line[]
   epilogue?: IntroLine[]
+  /** The names roll after the epilogue, instead of the results. */
+  credits?: Credits
   /** Used instead in the last chapter, where a wrong choice is final and proof can be missed. */
   finale?: Record<EndingId, FinaleEnding>
 }
@@ -159,6 +229,12 @@ export interface Accusation {
 /** A push for somebody who is stuck. It costs nothing. */
 export interface Help {
   who: Speaker
+  /** What the hint button is called, if asking for a hint means asking them. */
+  button?: string
+  /** Before them there was somebody else, and that one lies. It works once, and it costs nothing. */
+  trap?: { button: string; who: Speaker; text: string; stopped: string }
+  /** What they say as they point. */
+  look: string
   /** What each thing on the search list looks like. */
   search: Record<string, string>
   /** For each round of questions: which statement to doubt, and then what to show. */
@@ -173,12 +249,16 @@ export interface Level {
   /** Not mentioned anywhere until it is unlocked, because it gives away what happened before it. */
   secret?: boolean
   /** The teaser is shown before they are questioned, so it must not give a lie away. */
-  profile: { name: string; role: string; teaser: string; tab?: string }
+  profile: { name: string; role: string; teaser: string; tab?: string; start?: string }
+  /** Shown on the suspects page instead of the room, if the room is a secret. */
+  cover?: { room: string; talk: string }
   intro: { backdrop: 'house' | 'room'; lines: IntroLine[] }
   search: SearchScene
   /** Comes before the questioning, unless it is the last thing that happens. */
-  closeUp: { kind: 'dust' | 'footprints' | 'torn' | 'compare' | 'rice' | 'letters' | 'powder' | 'ice' | 'note' | 'receipts' | 'photo' | 'houses'; evidence: EvidenceId; last?: boolean }
+  closeUp: { kind: 'dust' | 'footprints' | 'torn' | 'compare' | 'rice' | 'letters' | 'powder' | 'ice' | 'note' | 'receipts' | 'photo' | 'houses' | 'watch' | 'marks' | 'drawer' | 'camera' | 'bag' | 'flowerpots'; evidence: EvidenceId; last?: boolean }
   help?: Help
+  /** Something happens after the close-up. */
+  meanwhile?: IntroLine[]
   /** Every chapter ends in one of these two. */
   interrogation?: Interrogation
   accusation?: Accusation

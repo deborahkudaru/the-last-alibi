@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { allHere, pagePictures, stopWarming, warmCovers, warmReplay, warmRoom, warmTalk } from './art/warmUp'
+import { allHere, pagePictures, stopWarming, warmCovers, warmEnd, warmReplay, warmRoom, warmTalk } from './art/warmUp'
 import AccusationStage from './components/AccusationStage.vue'
 import BoardStage from './components/BoardStage.vue'
 import CloseUpStage from './components/CloseUpStage.vue'
+import CreditsStage from './components/CreditsStage.vue'
 import EvidenceArt from './components/EvidenceArt.vue'
 import GameDialog from './components/GameDialog.vue'
 import HowToPlay from './components/HowToPlay.vue'
@@ -50,6 +51,7 @@ watch([() => caseStore.stage, () => waitingFor.value.length], async ([stage, wai
   if (caseStore.canReplay && ['levels', 'results', 'replay'].includes(stage)) await warmReplay(caseStore.story)
   else if (['title', 'levels', 'board', 'results'].includes(stage)) await warmRoom(caseStore.nextUp ?? caseStore.level, stage === 'title' && !caseStore.canContinue)
     .then(() => (stage === 'title' && caseStore.stage === 'title' ? warmCovers() : undefined))
+  else if (stage === 'accusation') await warmEnd(caseStore.level)
   else if (stage === 'intro') await warmRoom(caseStore.level, true)
   else if (stage === 'search' || stage === 'closeUp') await warmTalk(caseStore.level)
 }, { immediate: true })
@@ -59,16 +61,18 @@ watch([() => caseStore.stage, () => waitingFor.value.length], async ([stage, wai
   <LoadingPage v-if="waitingFor.length" :key="caseStore.stage" :stage="caseStore.stage" :pictures="waitingFor" @ready="waitingFor = []" />
   <TitleStage v-else-if="caseStore.stage === 'title'" @help="panel = 'help'" />
   <LevelsStage v-else-if="caseStore.stage === 'levels'" />
-  <IntroStage v-else-if="['intro', 'epilogue'].includes(caseStore.stage)" />
+  <IntroStage v-else-if="['intro', 'meanwhile', 'epilogue'].includes(caseStore.stage)" />
   <SearchStage v-else-if="caseStore.stage === 'search'" :paused="panel !== null || askToTurn" />
   <CloseUpStage v-else-if="caseStore.stage === 'closeUp'" />
   <InterrogationStage v-else-if="caseStore.stage === 'interrogation'" />
   <AccusationStage v-else-if="caseStore.stage === 'accusation'" />
   <BoardStage v-else-if="caseStore.stage === 'board'" />
+  <CreditsStage v-else-if="caseStore.stage === 'credits'" />
   <ReplayStage v-else-if="caseStore.stage === 'replay'" />
   <ResultsStage v-else />
 
-  <div v-if="!waitingFor.length" class="fixed top-3 right-3 z-30 flex gap-2 short:top-1.5 short:right-1.5">
+  <!-- Nothing leads out of the credits. -->
+  <div v-if="!waitingFor.length && caseStore.stage !== 'credits'" class="fixed top-3 right-3 z-30 flex gap-2 short:top-1.5 short:right-1.5">
     <button v-if="!['title', 'levels', 'board', 'replay'].includes(caseStore.stage)" type="button" class="btn rounded-full! px-4! text-base!" @click="panel = 'notebook'">
       Notebook ({{ caseStore.found.length }})
     </button>

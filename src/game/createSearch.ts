@@ -23,6 +23,9 @@ export async function createSearch(parent: HTMLElement, data: SceneData, callbac
     }),
   ])
   images.set('room', room)
+  if (data.painting.shutters) images.set('shutters', await loadImage(data.painting.shutters.url))
+  if (data.painting.screens) images.set('screens', await loadImage(data.painting.screens.url))
+  if (data.painting.door) images.set('door', await loadImage(data.painting.door.url))
   images.set('room-relief', makeRelief(room, 960, 540, 0.05))
   for (const { id, x, y, size } of objects) tints.set(id, tintAt(room, x / SCENE.width, y / SCENE.height, size / SCENE.width))
 

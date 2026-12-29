@@ -1,0 +1,212 @@
+import { paintedRoom } from '../art/painted'
+import { KIKI } from './kiki'
+import type { Level } from './types'
+
+/** Check every line against docs/message-bible.md before changing it. */
+export const SMART_STUDY: Level = {
+  id: 'smart-study',
+  title: 'The Study',
+  profile: { name: 'Zara Okafor', role: "Tobe's wife", teaser: 'She has an answer ready before you finish the question.' },
+  intro: {
+    backdrop: 'room',
+    lines: [
+      { text: 'On your way to the study, you hear something in the pantry. Ladi is sitting on the cold floor in the dark, crying into her apron.', guest: 'Ladi', mood: 'broken' },
+      { text: 'There is no line of light on the wall in there. You close the door quietly, and you tell nobody.' },
+      { text: 'This is the room where Tobe and Kene shouted at each other at eight. Everybody heard the noise. Nobody heard the words.' },
+      { text: '"The police are on the road, detective," says Kiki. "The mist is making them slow. Please continue."' },
+      { text: '"He does not like people in here." Zara has stopped at the door. "He did not like it, I mean."', guest: 'Zara', mood: 'nervous' },
+    ],
+  },
+  search: {
+    painting: {
+      url: paintedRoom('smart-study')!,
+      talk: paintedRoom('smart-study-talk')!,
+      moon: { x: 1120, y: 170 },
+      screens: { url: paintedRoom('smart-study-screens')!, panes: [[562, 65, 860, 222], [883, 65, 1187, 222], [562, 248, 755, 343], [778, 248, 976, 343], [999, 248, 1192, 343]] },
+    },
+    light: { x: 815, y: 345 },
+    blackout: {
+      kind: 'screens',
+      from: 4,
+      until: 8,
+      startText: 'Kiki: "I am sorry. The screens have started by themselves."',
+      endText: 'Kiki: "There. He is quiet now."',
+      heard: [
+        'Tobe: "Your money is not in a bank. It is in a jar, with your name on it!"',
+        'Tobe: "I grew up on these rocks with nothing. Now look!"',
+        'Tobe: "Would I ever run away from you? Where would I go?"',
+        'Tobe: "One day they will build me a statue. I am joking! But make it a big one."',
+      ],
+    },
+    targets: [
+      { id: 'kene-letter', label: 'Only half is here', x: 482, y: 414, size: 78, evidence: 'kene-letter' },
+      { id: 'coin-jar', label: 'A jar full of coins', x: 962, y: 262, size: 88 },
+      { id: 'yoga-mat', label: 'Yoga mat', x: 1090, y: 560, size: 124 },
+      { id: 'tobe-shoes', label: 'Not worn tonight', x: 232, y: 610, size: 98, evidence: 'tobe-shoes' },
+      { id: 'laptop', label: 'Laptop', x: 716, y: 412, size: 100 },
+      { id: 'passport-cover', label: 'Nothing inside it', x: 214, y: 420, size: 72, angle: -8, evidence: 'passport-cover' },
+      { id: 'first-day', label: 'The day it all began', x: 113, y: 188, size: 130, painted: true },
+      { id: 'watch-box', label: 'Watch box', x: 590, y: 396, size: 78 },
+      { id: 'repair-slip', label: 'Somebody will mend it', x: 540, y: 326, size: 58, angle: 6, evidence: 'repair-slip' },
+      { id: 'sunglasses', label: 'Sunglasses', x: 806, y: 428, size: 54 },
+      { id: 'football', label: 'Football', x: 664, y: 612, size: 68 },
+      { id: 'throw', label: 'Warm blanket', x: 130, y: 468, size: 92, painted: true },
+    ],
+    decoys: [
+      { id: 'newspaper', label: 'Newspaper', x: 880, y: 640, size: 84, angle: -10 },
+      { id: 'mug', label: 'Mug', x: 934, y: 402, size: 46 },
+      { id: 'talking-drum', label: 'Talking drum', x: 266, y: 310, size: 58 },
+      { id: 'calabash', label: 'Calabash', x: 440, y: 280, size: 54 },
+      { id: 'pen', label: 'Pen', x: 396, y: 428, size: 42, angle: 40 },
+      { id: 'raffia-fan', label: 'Raffia fan', x: 326, y: 198, size: 46 },
+    ],
+  },
+  closeUp: { kind: 'drawer', evidence: 'travel-papers' },
+  help: KIKI['smart-study'],
+  interrogation: {
+    suspect: 'Zara',
+    briefing: "Tobe's wife has been very calm since the noise. She answers quickly, as if she practised it.",
+    opening: [
+      { who: 'Zara', text: 'Shall we sit, detective? No. You sit. I will stand.', mood: 'calm' },
+      { who: 'You', text: 'I am sorry about your husband, Zara.' },
+      { who: 'Kiki', text: 'So am I.' },
+    ],
+    rounds: [
+      {
+        testimony: [
+          {
+            who: 'Zara',
+            text: 'We have been married for six years. When I met him, KoboJar was one laptop and one plastic chair.',
+            mood: 'calm',
+            approach: {
+              comfort: { say: 'You should rest a little.', reply: { who: 'Zara', text: 'Everybody keeps telling me to sit down. If I sit down, then it is true.', mood: 'broken' } },
+              press: 'Were you happy?',
+              bluff: { say: 'Halima says that he was never at home.', reply: { who: 'Zara', text: 'Halima can say it to my face. She has asked me everything else today.', mood: 'angry' } },
+            },
+            press: { who: 'Zara', text: 'We were busy. When you are busy, nobody asks you that.', mood: 'nervous' },
+          },
+          {
+            who: 'Zara',
+            text: 'Nobody had a problem with him. Kene shouts, but he and Tobe are like brothers.',
+            mood: 'nervous',
+            brokenBy: ['kene-letter'],
+            approach: {
+              comfort: { say: 'You are trying to be fair to him.', reply: { who: 'Zara', text: 'He carried the rings at our wedding, detective. What do you want me to say?', mood: 'broken' } },
+              press: 'So what were they shouting about?',
+              bluff: { say: 'Kene has already told me about it.', works: true, reply: { who: 'Zara', text: 'He told you? I mean... what is there to tell? There was no quarrel.', mood: 'shocked' } },
+            },
+            press: { who: 'Zara', text: 'Work. It is always work. The door was closed, and somebody had put the music up.', mood: 'nervous' },
+          },
+          {
+            who: 'Zara',
+            text: 'When it happened I was in the sitting room, with ice from the kitchen on my eyes.',
+            mood: 'calm',
+            approach: {
+              comfort: { say: 'You had been crying before it happened.', reply: { who: 'Zara', text: 'You are the first person to notice that. Yes. Before.', mood: 'broken' } },
+              press: 'Why ice?',
+              bluff: { say: 'The ice in that bowl never melted.', reply: { who: 'Zara', text: 'Then the bowl is as cold as this house. Here is my sleeve. It is still wet.', mood: 'angry' } },
+            },
+            press: { who: 'Zara', text: 'I had a headache, and I had guests. It is easier to smile when your eyes are not swollen.', mood: 'nervous' },
+          },
+          {
+            who: 'Zara',
+            text: 'I knew that it was him when I saw the watch. I gave it to him on our wedding day.',
+            mood: 'nervous',
+            approach: {
+              comfort: { say: 'I am sorry that you had to see it.', reply: { who: 'Zara', text: 'He never went far without it. When the strap was bad, he put it in his pocket, and he said that he would mend it tomorrow. Always tomorrow.', mood: 'broken' } },
+              press: 'Was there anything else?',
+              bluff: { say: 'You did not cry when you saw it.', reply: { who: 'Zara', text: 'I was brought up not to cry in front of guests. You are a guest.', mood: 'angry' } },
+            },
+            press: { who: 'Zara', text: 'One brass button, from that cream jacket. Kiki told me not to go closer, so I did not go closer.', mood: 'shocked' },
+          },
+        ],
+        breakdown: [
+          { who: 'You', text: 'This was on his desk. "You have until Friday. After that I will end it myself." The name at the top is Kene Obi.' },
+          { who: 'Zara', text: 'Where is the other half?', mood: 'shocked' },
+          { who: 'You', text: 'I was going to ask you.' },
+          { who: 'Zara', text: 'It was whole on Monday. Tobe read it standing up, and then he laughed. He said that Kene should be acting in films.', mood: 'nervous' },
+          { who: 'Zara', text: 'I did not want to say it, detective. Kene is the only friend he has from before the money.', mood: 'broken' },
+          { who: 'Kiki', text: 'I did not want to say it either. I am sorry, madam.' },
+        ],
+      },
+      {
+        testimony: [
+          {
+            who: 'Zara',
+            text: 'But Tobe was not afraid of a letter. He was not going anywhere. He was planning a party for December.',
+            mood: 'nervous',
+            brokenBy: ['travel-papers', 'passport-cover'],
+            approach: {
+              comfort: { say: 'Tell me about the party.', reply: { who: 'Zara', text: 'He wanted a choir to come out from behind the rocks, all in white. I told him that somebody would break a leg.', mood: 'calm' } },
+              press: 'Not even a short trip?',
+              bluff: { say: 'Kiki says that he packed a bag.', reply: { who: 'Zara', text: 'Tobe cannot fold a shirt, detective. Try another one.', mood: 'angry' } },
+            },
+            press: { who: 'Zara', text: 'Not even to Abuja. Why are you asking me about trips?', mood: 'nervous' },
+          },
+          {
+            who: 'Zara',
+            text: 'I do not come into this room. It is his. I only come to put off the screens.',
+            mood: 'calm',
+            approach: {
+              comfort: { say: 'He left them on tonight as well.', reply: { who: 'Zara', text: 'He loves to hear himself. He says that it is cheaper than a band.', mood: 'broken' } },
+              press: 'When were you last in here?',
+              bluff: { say: 'Somebody has moved his shoes.', works: true, reply: { who: 'Zara', text: 'I put them back exactly where... I mean, which shoes?', mood: 'shocked' } },
+            },
+            press: { who: 'Zara', text: 'On Tuesday. I was looking for... a charger.', mood: 'nervous' },
+          },
+          {
+            who: 'Zara',
+            text: 'You want to know what kind of husband he was? He never forgot a birthday. He never forgot a name.',
+            mood: 'calm',
+            approach: {
+              comfort: { say: 'You loved him.', reply: { who: 'Zara', text: 'I still do. That is the stupid part.', mood: 'broken' } },
+              press: 'What did he forget?',
+              bluff: { say: 'Ladi says that you two were quarrelling.', reply: { who: 'Zara', text: 'Ladi would never say that. Ladi would say that the soup is ready.', mood: 'angry' } },
+            },
+            press: { who: 'Zara', text: 'That I can count, detective. He forgot that I can also count.', mood: 'angry' },
+          },
+        ],
+        breakdown: [
+          { who: 'You', text: 'His drawer is open, Zara. There is a passport with his face in it and another man\'s name: Samuel Bassey. And a ticket out of the country, for Friday.' },
+          { who: 'Zara', text: 'You opened it.', mood: 'shocked' },
+          { who: 'Zara', text: 'He did not put it there. I did. On Tuesday I found it in his shoe. I left him the empty cover, and I locked the rest in that old drawer, because he never uses it.', mood: 'nervous' },
+          { who: 'Zara', text: 'One ticket, detective. One! I thought that there was another woman.', mood: 'broken' },
+          { who: 'You', text: 'What did he say?' },
+          { who: 'Zara', text: 'I was waiting for him to ask me where it was. The whole week. He asked me only for his charger.', mood: 'angry' },
+          { who: 'Zara', text: 'And now I think that he was running from Kene. He was afraid for his life, and I was counting tickets.', mood: 'broken' },
+          // Never reword the next two without checking docs/message-bible.md.
+          { who: 'Kiki', text: 'Drink some water, Biscuit.' },
+          { who: 'Zara', text: 'Biscuit. Nobody calls me that. Only him. He must have taught it that.', mood: 'calm' },
+          { who: 'Zara', text: 'You were gentle, so I will tell you what I have been looking at. Kene\'s bag is in the hall. It has been there since we stood up from the table, open, and nobody is watching it.', mood: 'nervous', when: 'trusting' },
+          { who: 'Zara', text: 'You have your answer now. Write it down nicely. I know that people will buy this story.', mood: 'angry', when: 'hurt' },
+          { who: 'Kiki', text: 'Detective, Kene is in the server room. He has not told anybody that he is there.' },
+        ],
+      },
+    ],
+    wrong: {
+      tobe: { who: 'Zara', text: 'I hate that picture. He is smiling at the camera, and not at anybody.', mood: 'calm' },
+      'phone-basket': { who: 'Zara', text: 'That was his idea, so that we could enjoy each other. Those were his words.', mood: 'calm' },
+      'full-plate': { who: 'Zara', text: 'He never eats before a speech. He was going to give us one after the fruit.', mood: 'calm' },
+      'burnt-boot': { who: 'Zara', text: 'That is not his. They keep old ones like that in the garage. Please take it out of here.', mood: 'shocked' },
+      recorder: { who: 'Zara', text: 'H.S.? I know only one H.S. in this house. Detective, what is this?', mood: 'nervous' },
+      'broken-watch': { who: 'Zara', text: 'I have already looked at it once. Do not make me look at it again.', mood: 'broken' },
+      'covered-plate': { who: 'Zara', text: "Ladi's husband? But Kiki said that he has travelled.", mood: 'calm' },
+      'cutlery-tray': { who: 'Zara', text: 'I eat with whichever spoon they give me.', mood: 'calm' },
+      'cylinder-stand': { who: 'Zara', text: 'I do not know what that is. Is it for flowers?', mood: 'nervous' },
+      'gate-book': { who: 'Zara', text: 'Yes, she broke my flowerpot. The big blue and white one. Tobe did not even notice.', mood: 'angry' },
+      'drag-marks': { who: 'Zara', text: 'He chose that floor himself. He would be so angry.', mood: 'broken' },
+      'tobe-shoes': { who: 'Zara', text: "Size forty-two. He says that it is a gentleman's size. He has nine pairs of that one shoe.", mood: 'calm' },
+      'repair-slip': { who: 'Zara', text: 'That is for the watch. Bitrus wrote it on Sunday, and Tobe said, not yet, not yet.', mood: 'calm' },
+      'kene-letter': { who: 'Zara', text: 'You have already shown me that. Once was enough.', mood: 'broken' },
+      'travel-papers': { who: 'Zara', text: 'Where did you... Put that away. Please. Ask me about it later.', mood: 'shocked' },
+      'passport-cover': { who: 'Zara', text: 'It is a cover. He buys leather things. Ask me about it later.', mood: 'nervous' },
+    },
+    wrongDefault: { who: 'Zara', text: 'What has that got to do with my husband?', mood: 'angry' },
+    shutDown: 'I lost my husband tonight, detective. Come back when you remember that.',
+  },
+  ending: {
+    headline: 'One ticket',
+    lead: "Tobe had another man's name, and one seat on a plane on Friday.",
+    question: 'He was ready to run for his life. And his friend gave him until Friday.',
+  },
+}

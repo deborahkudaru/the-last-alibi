@@ -75,6 +75,26 @@ describe('case store', () => {
     expect(freshStore().best).toEqual({ study: 5000 })
   })
 
+  it('unlocks what comes next once the credits start, and never lets anybody miss their end', () => {
+    const garage = STORIES.flatMap((s) => s.levels).find((l) => l.id === 'smart-garage')!
+    const story = STORIES.find((s) => s.levels.includes(garage))!
+    const store = freshStore()
+    store.openStory(story)
+    for (const l of story.levels.slice(0, story.levels.indexOf(garage))) store.best[l.id] = 3000
+    store.play(garage)
+    store.scores.interrogation = 1500
+    store.go('credits')
+    expect(store.best[garage.id]).toBe(1500)
+
+    // The page is closed in the middle of them, and opened again.
+    const after = freshStore()
+    expect(after).toMatchObject({ stage: 'title', canContinue: true })
+    after.go('levels')
+    expect(after.stage).toBe('credits')
+    after.go('levels')
+    expect(after.stage).toBe('levels')
+  })
+
   it('carries over a study finished before there were levels', () => {
     saved.set(SAVE_KEY, JSON.stringify({ version: 2, stage: 'results', found: [], scores: { search: 3000, interrogation: 1500 } }))
     const store = freshStore()

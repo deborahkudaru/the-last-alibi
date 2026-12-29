@@ -5,7 +5,6 @@ import { sfx } from '../audio/sound'
 import type { EvidenceId } from '../data/evidence'
 import type { SearchHandle } from '../game/createSearch'
 import { PAR_TIME, timeBonus } from '../game/searchRound'
-import { LOOK } from '../levels/simi'
 import type { Target } from '../levels/types'
 import { useCaseStore } from '../stores/case'
 import EvidenceCard from './EvidenceCard.vue'
@@ -53,7 +52,7 @@ let helpAt = STUCK.tell
 function say(text: string) {
   notice.value = text
   clearTimeout(noticeTimer)
-  noticeTimer = setTimeout(() => (notice.value = ''), 3500)
+  noticeTimer = setTimeout(() => (notice.value = ''), 4200)
 }
 
 function sync() {
@@ -71,6 +70,11 @@ function sync() {
   helpIfStuck()
 }
 
+/** Things can be moved, so ask the round where it is. */
+function keepClearOf({ id }: Target) {
+  pushLow.value = (game!.scene.round.listed.find((t) => t?.id === id)?.y ?? SCENE_MIDDLE) < SCENE_MIDDLE
+}
+
 function tell(text: string) {
   push.value = text
   clearTimeout(pushTimer)
@@ -81,16 +85,16 @@ function tell(text: string) {
 /** First what it looks like, and then where it is. Always the thing that has waited longest. */
 function helpIfStuck() {
   if (!game || !help || game.scene.seconds < helpAt) return
+  helper.value = help.who
   if (about) {
     if (!game.scene.pointAt(about.id)) return
-    tell(LOOK)
+    tell(help.look)
   } else {
     about = search.targets.find(({ id }) => game!.scene.round.listed.some((t) => t?.id === id))
     if (!about) return
     tell(help.search[about.id]!)
   }
-  // Things can be moved, so ask the round where it is.
-  pushLow.value = (game.scene.round.listed.find((t) => t?.id === about!.id)?.y ?? SCENE_MIDDLE) < SCENE_MIDDLE
+  keepClearOf(about)
   helpAt = game.scene.seconds + STUCK.point
 }
 
@@ -120,16 +124,24 @@ function onBlackout(started: boolean) {
   if (kind === 'dust') sfx[started ? 'gust' : 'door']()
   else if (kind === 'smoke') sfx[started ? 'sizzle' : 'door']()
   else if (kind === 'balloons') sfx[started ? 'pop' : 'wipe']()
+  else if (kind === 'shutters' || kind === 'corners' || kind === 'alarm') sfx.hint()
+  else if (kind === 'lies') sfx.crackle()
+  else if (kind === 'screens') sfx[started ? 'powerUp' : 'powerDown']()
+  else if (kind === 'headlamps') sfx.rollDoor()
   else if (kind === 'tidy' || kind === 'footsteps') sfx.hint()
   else if (kind === 'match') sfx[started ? 'door' : 'lamp']()
   else sfx[started ? 'powerDown' : 'powerUp']()
   say(started ? startText : endText)
 }
 
+let speech = 0
 function onTwist() {
-  const { kind } = search.blackout
+  const { kind, heard } = search.blackout
+  // With lies, the warning comes first and stays long enough to be read.
+  if (heard && !(kind === 'lies' && speech === 0)) say(heard[(kind === 'lies' ? speech - 1 : speech) % heard.length]!)
+  speech++
   if (kind === 'footsteps') say('Footsteps! Touch nothing.')
-  sfx[kind === 'footsteps' ? 'steps' : kind === 'balloons' ? 'pop' : kind === 'match' ? 'match' : 'lamp']()
+  sfx[kind === 'footsteps' ? 'steps' : kind === 'balloons' ? 'pop' : kind === 'match' ? 'match' : kind === 'shutters' ? 'shutter' : kind === 'screens' || kind === 'lies' ? 'crackle' : kind === 'alarm' ? 'alarm' : 'lamp']()
 }
 
 function onPicture(lost: boolean) {
@@ -143,8 +155,32 @@ function reload() {
   window.location.reload()
 }
 
+/** Whoever answers first is not a friend. Then somebody else takes over. */
+const trapped = ref(help?.trap !== undefined)
+const helper = ref(help?.who)
+let trapTimer: ReturnType<typeof setTimeout> | undefined
+function springTrap() {
+  const { who, text, stopped } = help!.trap!
+  trapped.value = false
+  helper.value = who
+  pushLow.value = false
+  tell(text)
+  trapTimer = setTimeout(() => {
+    helper.value = help!.who
+    tell(stopped)
+  }, 5200)
+}
+
 function hint() {
-  if (game?.scene.hint()) sfx.hint()
+  if (trapped.value) return springTrap()
+  clearTimeout(trapTimer)
+  helper.value = help?.who
+  const target = game?.scene.hint()
+  if (!target) return
+  if (!help?.button) return sfx.hint()
+  // The hint button is somebody, so they say something too.
+  keepClearOf(target)
+  tell(help.search[target.id]!)
 }
 
 watch(
@@ -201,6 +237,7 @@ onBeforeUnmount(() => {
   clearTimeout(finishTimer)
   clearTimeout(stuckTimer)
   clearTimeout(pushTimer)
+  clearTimeout(trapTimer)
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('keyup', onKey)
   game?.destroy()
@@ -223,13 +260,14 @@ onBeforeUnmount(() => {
         <p>The connection dropped before the room arrived.</p>
         <button type="button" class="btn btn-main" @click="reload">Try again</button>
       </div>
-      <p class="pointer-events-none absolute inset-x-0 top-[7%] text-center max-sm:top-16 short:top-2" aria-live="polite">
-        <span v-if="notice" :key="notice" class="inline-block animate-pop bg-night/90 px-6 py-3 font-title text-2xl text-frost max-sm:text-xl short:px-4 short:py-1.5 short:text-lg">{{ notice }}</span>
+      <!-- The speaker is on the screens at the top, so the words go to the bottom. -->
+      <p class="pointer-events-none absolute inset-x-0 text-center" :class="search.blackout.kind === 'screens' ? 'bottom-4 short:bottom-2' : 'top-[7%] max-sm:top-16 short:top-2'" aria-live="polite">
+        <span v-if="notice" :key="notice" class="mx-3 inline-block animate-pop bg-night/90 px-6 py-3 font-title text-2xl text-frost max-sm:text-xl short:px-4 short:py-1.5 short:text-lg">{{ notice }}</span>
       </p>
       <p class="pointer-events-none absolute inset-x-0 text-center" :class="pushLow ? 'bottom-4 short:bottom-2' : 'top-[7%] max-sm:top-16 short:top-2'" aria-live="polite">
-        <span v-if="push && !notice" :key="push" class="mx-3 inline-block max-w-xl animate-pop border-l-4 border-frost bg-night/90 px-5 py-2.5 text-left font-title text-xl leading-snug max-sm:text-lg short:px-4 short:py-1.5 short:text-base"><b class="block text-base text-frost short:text-sm">{{ help?.who }}</b>{{ push }}</span>
+        <span v-if="push && !notice" :key="push" class="mx-3 inline-block max-w-xl animate-pop border-l-4 border-frost bg-night/90 px-5 py-2.5 text-left font-title text-xl leading-snug max-sm:text-lg short:px-4 short:py-1.5 short:text-base"><b class="block text-base text-frost short:text-sm">{{ helper }}</b>{{ push }}</span>
       </p>
-      <p v-if="hud.combo > 1" :key="hud.score" class="pointer-events-none absolute bottom-3 left-4 animate-pop font-title text-4xl font-bold text-frost drop-shadow-[0_3px_0_#0d0906]">
+      <p v-if="hud.combo > 1 && !(notice && search.blackout.kind === 'screens')" :key="hud.score" class="pointer-events-none absolute bottom-3 left-4 animate-pop font-title text-4xl font-bold text-frost drop-shadow-[0_3px_0_#0d0906]">
         x{{ hud.combo }}
       </p>
     </div>
@@ -247,7 +285,7 @@ onBeforeUnmount(() => {
         </li>
       </ul>
       <button type="button" class="btn min-w-32 max-sm:ml-auto max-sm:min-w-24 max-sm:px-3 short:min-w-0" :disabled="state !== 'playing' || dark || hud.hintIn > 0" @click="hint">
-        {{ hud.hintIn > 0 ? `Hint in ${hud.hintIn}s` : 'Hint' }}
+        {{ hud.hintIn > 0 ? `${help?.button ?? 'Hint'} in ${hud.hintIn}s` : trapped ? help?.trap?.button : (help?.button ?? 'Hint') }}
       </button>
     </section>
 

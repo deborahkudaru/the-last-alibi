@@ -1,5 +1,8 @@
 import type { Help } from './types'
 
+/** Said when she points. */
+const look = 'There! I can see it.'
+
 /**
  * What Simi says to somebody who is stuck in the owambe.
  * In a search she says what a thing looks like and never where it is, because things can be moved. Then she points at it.
@@ -9,6 +12,7 @@ export const SIMI: Record<string, Help> = {
   'dressing-room': {
     // Nobody has met her yet.
     who: 'A small voice',
+    look,
     search: {
       'mama-lace': 'The lady in the big chair. I think she is sleeping.',
       'talking-drum': 'A drum with a thin waist and plenty of strings.',
@@ -30,6 +34,7 @@ export const SIMI: Record<string, Help> = {
   },
   'party-kitchen': {
     who: 'Simi',
+    look,
     search: {
       'chef-hat': 'It is tall and white. It makes you look like a mushroom.',
       'groundnut-notice': 'A paper with big red writing. Grandpa was very serious that day.',
@@ -51,6 +56,7 @@ export const SIMI: Record<string, Help> = {
   },
   'vip-lounge': {
     who: 'Simi',
+    look,
     search: {
       champagne: 'A green bottle with gold on top. It goes pop!',
       'neck-pillow': 'A grey pillow. It looks like the letter U.',
@@ -72,6 +78,7 @@ export const SIMI: Record<string, Help> = {
   },
   'cloth-store': {
     who: 'Simi',
+    look,
     search: {
       scissors: 'Big silver scissors. Aunty Risi will shout if you touch them.',
       thread: 'Three rolls of thread, standing together.',
@@ -93,6 +100,7 @@ export const SIMI: Record<string, Help> = {
   },
   'party-hall': {
     who: 'Simi',
+    look,
     search: {
       trumpet: 'It is gold, and you blow it. It is very loud.',
       'band-video': 'A black camera, the kind for films.',
@@ -110,6 +118,7 @@ export const SIMI: Record<string, Help> = {
   },
   backstage: {
     who: 'Simi',
+    look,
     search: {
       headphones: 'Big black things that cover your ears.',
       'smallest-drum': 'There are three drums on the bench. I want the baby one.',
@@ -126,6 +135,3 @@ export const SIMI: Record<string, Help> = {
     },
   },
 }
-
-/** Said when she points. */
-export const LOOK = 'There! I can see it.'

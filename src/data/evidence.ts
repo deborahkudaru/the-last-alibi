@@ -227,6 +227,139 @@ export const EVIDENCE = {
     name: 'House for sale',
     note: 'The same red brick house, and the same cat. Mama Lace found it on a website last week, with Simi\'s help. The owners have lived there for thirty years.',
   },
+  tobe: {
+    name: 'His portrait',
+    person: 'Tobe Okafor',
+    note: 'Tobe Okafor, thirty-seven. He built KoboJar, and he built this house. He was wearing the same cream jacket at dinner tonight.',
+  },
+  'phone-basket': {
+    name: 'Basket of phones',
+    note: 'Tobe collected them himself at seven, all switched off: the four guests and the cook. There is no signal on this hill, only the house network. And that is gone.',
+  },
+  'full-plate': {
+    name: "Tobe's plate",
+    note: 'Rice, stew and beef, all cold. He talked all through dinner, and he did not eat one spoon of it.',
+  },
+  'burnt-boot': {
+    name: 'Burnt boot',
+    note: 'One brown work boot, size 45, burnt black at the toe. It was lying on the drive, and somebody carried it inside.',
+  },
+  recorder: {
+    name: 'Voice recorder',
+    note: 'Pushed between the books on a shelf, and still recording. On the tape at the back, by hand: "KoboJar, number 4. H.S."',
+  },
+  'broken-watch': {
+    name: "Tobe's watch",
+    note: 'It was on the ground beside the car, and it stopped at 8:40. This is how everybody knew that it was him. The strap has come apart, because the little pin that holds it is snapped.',
+  },
+  'covered-plate': {
+    name: 'Covered plate',
+    note: 'Rice and stew, tied in a blue cloth so that it stays warm. The paper on it says "Bitrus". That is Ladi\'s husband, the driver. He has not come for it.',
+  },
+  'cutlery-tray': {
+    name: 'Cutlery tray',
+    note: 'Spoons, knives and forks, and one empty place. An old spoon with flowers on the handle lives there. It was here before dinner, and nobody was given it at the table.',
+  },
+  'cylinder-stand': {
+    name: 'Empty iron ring',
+    note: 'The spare gas cylinder stands in this. It is not here. There is no dust inside the ring, so it has not been gone for long.',
+  },
+  'gate-book': {
+    name: 'Gate book',
+    note: 'Every car that comes in or goes out, in very fine handwriting. The last line: "6:50 pm. Miss Halima, red car. Has broken the big flowerpot." After that there is nothing. No car has gone out.',
+  },
+  'drag-marks': {
+    name: 'Scratches on the floor',
+    note: 'Fresh ones, from the round mark where the cylinder stood, all the way to the garage door. There is also one thin, curved mark at the pantry. Kiki says that it is old damage.',
+  },
+  'kene-letter': {
+    name: 'Half a letter',
+    note: 'Typed, with "KENE OBI" at the top. "Tobe. This is the last time I am asking. You have until Friday. After that I will end it myself, and I will". The rest has been torn off.',
+  },
+  'tobe-shoes': {
+    name: "Tobe's shoes",
+    note: 'Brown leather, size 42, polished like a mirror. They were beside the sofa, side by side.',
+  },
+  'repair-slip': {
+    name: 'Repair label',
+    note: '"Oga\'s watch. Strap pin. Monday, please." In blue ink, and in very fine handwriting.',
+  },
+  'passport-cover': {
+    name: 'Empty passport cover',
+    note: 'Green leather, and bent by something that was in it for a long time. Whatever it held is gone.',
+  },
+  'travel-papers': {
+    name: 'Passport and ticket',
+    note: 'They were in Tobe\'s drawer. The passport has his face in it, and the name Samuel Bassey. The ticket is for the same name: Abuja to Istanbul, one way, one person, on Friday.',
+  },
+  'server-sign': {
+    name: 'Notice about Kiki',
+    note: 'In Tobe\'s big handwriting: "No internet = no Kiki. Kene, stop asking." Kiki says that it is old, and that tonight she is on backup.',
+  },
+  'door-screen': {
+    name: 'Screen by the door',
+    note: 'It remembers every card that opens the server room. The last one before the noise was K. OBI. In at 8:28, and out at 8:38.',
+  },
+  'cold-tea': {
+    name: "Kene's tea",
+    note: 'Full, and completely cold, with three sugars in it. Ladi went round with the tea at twenty past eight. This one was carried down here.',
+  },
+  'empty-packet': {
+    name: 'Empty packet',
+    note: 'It held a memory stick, the small kind that you can hide in your hand. It was opened tonight. The stick is not in this room.',
+  },
+  'camera-pictures': {
+    name: 'Gate camera pictures',
+    note: 'Four pictures, all with tonight\'s date: the empty drive, Halima\'s car, Kene, and the cream jacket. At 8:31 Kene is beside the front wheel of Tobe\'s car, with one hand on it.',
+  },
+  'mended-glasses': {
+    name: 'Mended glasses',
+    note: 'For reading, with white tape round one arm. They were on the front of the old car in the garage. Kiki says that they are the driver\'s, and that he has another pair.',
+  },
+  'jacket-hanger': {
+    name: 'Wooden hanger',
+    note: 'A cream thread is caught in the wood. Tobe wore that jacket at dinner, and Halima saw it get into the car. In between, somebody hung it up in the garage.',
+  },
+  'cylinder-cap': {
+    name: 'Red cap',
+    note: 'From the top of a gas cylinder. It was on the garage floor, in the place where the scratches from the kitchen stop.',
+  },
+  'cylinder-key': {
+    name: 'Key on a red cord',
+    note: 'A brass key for the spare gas cylinder. It was in the front pocket of Kene\'s bag.',
+  },
+  'dirty-plate': {
+    name: 'Dirty plate',
+    note: 'Ladi\'s rice and stew, all finished. The old spoon with flowers on the handle is in it. Somebody has been having dinner in here.',
+  },
+  'desk-microphone': {
+    name: 'Microphone',
+    note: 'It is still switched on. A wire goes from it into the wall, to every speaker in the house.',
+  },
+  'gate-card': {
+    name: 'Second gate card',
+    note: 'It opens the big gate. All night, everybody was told that the gate was locked and nobody could open it.',
+  },
+  'kiki-settings': {
+    name: 'How to talk',
+    note: 'Notes for speaking like Kiki. "Zara: Madam. Guests: first name. Jokes: yes, small. No network: OFF." There is no "Biscuit" on it.',
+  },
+  'stolen-ticket': {
+    name: 'The ticket again',
+    note: 'Samuel Bassey, one way, on Friday. It is the same ticket. You put it in the tray by the door, because Kiki asked you to.',
+  },
+  'two-flowerpots': {
+    name: 'Two flowerpots',
+    note: 'At 6:50 the big flowerpot is broken. At 8:31, beside Kene, it is whole. So the picture of Kene is from another night.',
+  },
+  'kene-drive': {
+    name: "Kene's drive",
+    note: 'It was under Bitrus\'s plate. The real accounts of KoboJar: the jar is empty, and Tobe spent it. The first customer on the list is Bitrus Dalyop, 640,000 naira. The whole letter is on it too: "I will end it myself, and I will stand in front of the customers and tell them where their money went."',
+  },
+  'voice-message': {
+    name: 'The last message',
+    note: 'On Ladi\'s phone, from 8:38. Bitrus, in Tobe\'s own jacket, is warming the car. "Cover my food, I am coming."',
+  },
 } satisfies Record<string, Evidence>
 
 export type EvidenceId = keyof typeof EVIDENCE
